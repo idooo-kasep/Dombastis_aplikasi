@@ -1,0 +1,132 @@
+{% extends 'layout.html' %}
+{% block title %}Export & Backup — Dombastis{% endblock %}
+{% block content %}
+<div class="space-y-5">
+
+  <div>
+    <h1 class="text-2xl font-black text-dombaGreen uppercase tracking-wide">📤 Export & Backup Data</h1>
+    <p class="text-xs text-gray-500 mt-0.5">Download data ke CSV untuk import Google Sheets, Excel, atau backup</p>
+  </div>
+
+  <!-- Info Google Sheets -->
+  <div class="bg-blue-50 border border-blue-200 rounded-2xl p-5">
+    <div class="flex items-start gap-3">
+      <span class="text-2xl flex-shrink-0">📊</span>
+      <div>
+        <h3 class="font-black text-blue-800 text-sm uppercase mb-2">Cara Import ke Google Sheets</h3>
+        <ol class="text-xs text-blue-700 space-y-1 font-medium list-decimal list-inside">
+          <li>Download file CSV yang diinginkan</li>
+          <li>Buka <strong>sheets.google.com</strong> → buat spreadsheet baru</li>
+          <li>Klik menu <strong>File → Import</strong></li>
+          <li>Upload file CSV yang sudah didownload</li>
+          <li>Pilih "Replace spreadsheet" atau "Insert new sheet"</li>
+          <li>Data siap dianalisis di Google Sheets!</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+    <!-- Penjualan -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition">
+      <div class="bg-gradient-to-br from-[#0f4c3a] to-[#1a7a5e] px-5 py-5 text-center">
+        <div class="text-4xl mb-2">🧾</div>
+        <h3 class="font-black text-white text-sm uppercase">Data Penjualan</h3>
+        <p class="text-white/60 text-[9px] mt-1">No.Struk, Pembeli, Jumlah, Total, Status</p>
+      </div>
+      <div class="p-4 space-y-2">
+        <a href="{{ url_for('export_penjualan_csv') }}"
+           class="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-dombaGreen text-dombaYellow font-black text-xs uppercase hover:bg-dombaDark transition">
+          <i class="fas fa-download"></i> Download CSV
+        </a>
+        <a href="{{ url_for('keuangan_kas/export') if false else '#' }}"
+           class="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-red-50 text-red-600 font-black text-xs uppercase border border-red-100 hover:bg-red-100 transition"
+           onclick="alert('Gunakan tombol Export PDF di halaman Penjualan'); return false;">
+          <i class="fas fa-file-pdf"></i> Lihat PDF
+        </a>
+      </div>
+    </div>
+
+    <!-- Pembelian -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition">
+      <div class="bg-gradient-to-br from-orange-600 to-orange-800 px-5 py-5 text-center">
+        <div class="text-4xl mb-2">🛒</div>
+        <h3 class="font-black text-white text-sm uppercase">Data Pembelian</h3>
+        <p class="text-white/60 text-[9px] mt-1">No.Nota, Supplier, Jumlah, Total, Hutang</p>
+      </div>
+      <div class="p-4 space-y-2">
+        <a href="{{ url_for('export_pembelian_csv') }}"
+           class="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-orange-600 text-white font-black text-xs uppercase hover:bg-orange-700 transition">
+          <i class="fas fa-download"></i> Download CSV
+        </a>
+        <a href="{{ url_for('export_pdf_pembelian') }}"
+           class="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-red-50 text-red-600 font-black text-xs uppercase border border-red-100 hover:bg-red-100 transition">
+          <i class="fas fa-file-pdf"></i> Download PDF
+        </a>
+      </div>
+    </div>
+
+    <!-- Keuangan -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition">
+      <div class="bg-gradient-to-br from-blue-600 to-blue-800 px-5 py-5 text-center">
+        <div class="text-4xl mb-2">💰</div>
+        <h3 class="font-black text-white text-sm uppercase">Data Keuangan</h3>
+        <p class="text-white/60 text-[9px] mt-1">Kas masuk/keluar, kategori, nominal</p>
+      </div>
+      <div class="p-4 space-y-2">
+        <a href="{{ url_for('export_keuangan_csv') }}"
+           class="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-blue-600 text-white font-black text-xs uppercase hover:bg-blue-700 transition">
+          <i class="fas fa-download"></i> Download CSV
+        </a>
+        <a href="{{ url_for('list_keuangan_kas') }}"
+           class="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-red-50 text-red-600 font-black text-xs uppercase border border-red-100 hover:bg-red-100 transition"
+           href="{{ url_for('export_pdf_keuangan') }}" target="_blank">
+          <i class="fas fa-file-pdf"></i> Download PDF
+        </a>
+      </div>
+    </div>
+
+    <!-- Data Domba -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition">
+      <div class="bg-gradient-to-br from-purple-600 to-purple-800 px-5 py-5 text-center">
+        <div class="text-4xl mb-2">🐑</div>
+        <h3 class="font-black text-white text-sm uppercase">Data Domba</h3>
+        <p class="text-white/60 text-[9px] mt-1">Nama, berat, jenis, lokasi kandang</p>
+      </div>
+      <div class="p-4 space-y-2">
+        <a href="{{ url_for('export_domba_csv') }}"
+           class="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-purple-600 text-white font-black text-xs uppercase hover:bg-purple-700 transition">
+          <i class="fas fa-download"></i> Download CSV
+        </a>
+        <a href="{{ url_for('katalog') }}"
+           target="_blank"
+           class="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-dombaGreen/10 text-dombaGreen font-black text-xs uppercase border border-dombaGreen/20 hover:bg-dombaGreen/20 transition">
+          <i class="fas fa-globe"></i> Lihat Katalog
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tips -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+    <h3 class="font-black text-sm uppercase tracking-widest text-gray-700 mb-3">💡 Tips Penggunaan Data</h3>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-gray-600">
+      <div class="flex items-start gap-2">
+        <span class="text-lg flex-shrink-0">📱</span>
+        <div><p class="font-bold text-gray-800">Google Sheets App</p><p>Download CSV lalu import ke Google Sheets untuk analisis grafik otomatis di HP</p></div>
+      </div>
+      <div class="flex items-start gap-2">
+        <span class="text-lg flex-shrink-0">📊</span>
+        <div><p class="font-bold text-gray-800">Microsoft Excel</p><p>CSV bisa langsung dibuka di Excel untuk laporan bulanan ke bank/investor</p></div>
+      </div>
+      <div class="flex items-start gap-2">
+        <span class="text-lg flex-shrink-0">💾</span>
+        <div><p class="font-bold text-gray-800">Backup Rutin</p><p>Download semua CSV setiap akhir bulan sebagai backup data bisnis Anda</p></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

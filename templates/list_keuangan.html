@@ -1,0 +1,495 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="container mx-auto space-y-8" data-aos="fade-up">
+
+    <!-- Ringkasan -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white p-8 rounded-[40px] shadow-sm border border-gray-100 hover-up relative overflow-hidden group">
+            <div class="relative z-10">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2">Total Saldo Kas</p>
+                <h2 class="text-3xl font-black text-[#2D5A27] tracking-tighter italic">
+                    Rp {{ "{:,.0f}".format(saldo) if saldo else "0" }}
+                </h2>
+                <div class="mt-4 flex items-center gap-2 text-green-500 font-bold text-[10px]">
+                    <i class="fas fa-check-circle"></i> Update Real-time
+                </div>
+            </div>
+            <i class="fas fa-wallet absolute -right-4 -bottom-4 text-8xl text-gray-50 group-hover:text-yellow-100 transition-colors"></i>
+        </div>
+
+        <div class="bg-[#2D5A27] p-8 rounded-[40px] shadow-xl shadow-[#2D5A27]/20 hover-up relative overflow-hidden group">
+            <div class="relative z-10 text-white">
+                <p class="text-[10px] font-black text-white/50 uppercase tracking-[0.2em] mb-2">Pemasukan (Total)</p>
+                <h2 class="text-3xl font-black text-yellow-400 tracking-tighter italic">
+                    Rp {{ "{:,.0f}".format(masuk) if masuk else "0" }}
+                </h2>
+                <p class="text-[9px] mt-4 font-bold text-white/40 uppercase tracking-widest">Akumulasi Arus Kas Masuk</p>
+            </div>
+            <i class="fas fa-chart-line absolute -right-4 -bottom-4 text-8xl text-white/5"></i>
+        </div>
+
+        <div class="bg-white p-8 rounded-[40px] shadow-sm border border-gray-100 hover-up relative overflow-hidden group">
+            <div class="relative z-10">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2">Pengeluaran (Total)</p>
+                <h2 class="text-3xl font-black text-red-500 tracking-tighter italic">
+                    Rp {{ "{:,.0f}".format(keluar) if keluar else "0" }}
+                </h2>
+                <div class="mt-4 flex items-center gap-2 text-red-400 font-bold text-[10px]">
+                    <i class="fas fa-arrow-down"></i> Total Biaya Operasional
+                </div>
+            </div>
+            <i class="fas fa-receipt absolute -right-4 -bottom-4 text-8xl text-gray-50 group-hover:text-red-50"></i>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white rounded-[40px] shadow-sm border border-gray-100 overflow-hidden">
+        <div class="p-8 border-b border-gray-50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white/50">
+            <div>
+                <h3 class="font-black text-[#2D5A27] text-xl uppercase italic tracking-tighter leading-none">Riwayat Keuangan</h3>
+                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-[0.2em] mt-2">Log Transaksi & Invoice Digital</p>
+            </div>
+
+            <div class="flex gap-3">
+                <!-- TOMBOL EXPORT PDF — buka modal filter sebelum download -->
+                <button onclick="bukaModalExport()"
+                   class="bg-red-600 hover:bg-red-700 text-white text-[10px] font-black px-6 py-3 rounded-2xl transition uppercase tracking-widest flex items-center shadow-lg shadow-red-600/20">
+                    <i class="fas fa-file-pdf mr-2"></i> Export PDF
+                </button>
+
+                <a href="{{ url_for('tambah_keuangan') }}"
+                   class="bg-[#2D5A27] text-white text-[10px] font-black px-6 py-3 rounded-2xl shadow-lg shadow-[#2D5A27]/20 btn-shine uppercase tracking-widest flex items-center">
+                    <i class="fas fa-plus mr-2"></i> Transaksi Baru
+                </a>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead class="bg-gray-50/50 text-[10px] uppercase text-gray-400 font-black tracking-widest">
+                    <tr>
+                        <th class="px-8 py-6">ID Invoice</th>
+                        <th class="px-8 py-6">Kategori & Deskripsi</th>
+                        <th class="px-8 py-6">Tanggal</th>
+                        <th class="px-8 py-6">Nominal</th>
+                        <th class="px-8 py-6 text-center">Status</th>
+                        <th class="px-8 py-6 text-center">Aksi</th>
+                    </tr>
+                </thead>
+
+                <tbody class="divide-y divide-gray-50">
+                    {% for t in transaksi %}
+                    <tr class="hover:bg-gray-50/80 transition-all group">
+                        <!-- ID -->
+                        <td class="px-8 py-6">
+                            <span class="font-black text-gray-400 text-xs tracking-tighter uppercase group-hover:text-[#2D5A27]">
+                                #INV-{{ t[0] }}
+                            </span>
+                        </td>
+
+                        <!-- Kategori + Deskripsi -->
+                        <td class="px-8 py-6">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl flex items-center justify-center
+                                    {% if t[2] == 'Masuk' %}
+                                        bg-green-100 text-green-600
+                                    {% else %}
+                                        bg-red-100 text-red-600
+                                    {% endif %}
+                                ">
+                                    <i class="fas {% if t[2] == 'Masuk' %} fa-arrow-down {% else %} fa-arrow-up {% endif %} text-xs"></i>
+                                </div>
+
+                                <div>
+                                    <p class="font-black text-gray-700 text-sm uppercase tracking-tight">
+                                        {{ t[1] }}
+                                    </p>
+                                    <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">
+                                        {{ t[3] }}
+                                    </p>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- Tanggal -->
+                        <td class="px-8 py-6">
+                            <p class="text-xs font-bold text-gray-500">
+                                {{ t[4] }}
+                            </p>
+                        </td>
+
+                        <!-- Nominal -->
+                        <td class="px-8 py-6">
+                            <span class="font-black {% if t[2] == 'Masuk' %} text-green-600 {% else %} text-red-500 {% endif %} tracking-tighter">
+                                {% if t[2] == 'Masuk' %}+{% else %}-{% endif %}
+                                Rp {{ "{:,.0f}".format(t[5]) }}
+                            </span>
+                        </td>
+
+                        <!-- Status -->
+                        <td class="px-8 py-6 text-center">
+                            <span class="px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest border border-green-200 bg-green-50 text-green-600">
+                                Berhasil
+                            </span>
+                        </td>
+
+                        <!-- Aksi -->
+                        <td class="px-8 py-6">
+                            <div class="flex justify-center gap-2">
+                                <!-- Detail -->
+                                <a href="{{ url_for('detail_keuangan', id=t[0]) }}"
+                                   class="w-8 h-8 rounded-lg bg-white border border-gray-100 text-gray-400 hover:text-[#2D5A27] hover:border-[#2D5A27] transition flex items-center justify-center"
+                                   title="Lihat Detail">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a>
+
+                                <!-- Hapus -->
+                                <a href="{{ url_for('hapus_keuangan', id=t[0]) }}"
+                                   onclick="return confirm('Hapus transaksi ini? Tindakan tidak bisa dibatalkan!')"
+                                   class="w-8 h-8 rounded-lg bg-white border border-gray-100 text-gray-400 hover:text-red-500 hover:border-red-500 transition flex items-center justify-center"
+                                   title="Hapus">
+                                    <i class="fas fa-trash-alt text-xs"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="px-8 py-12 text-center">
+                            <div class="flex flex-col items-center opacity-30">
+                                <i class="fas fa-receipt text-4xl mb-3"></i>
+                                <p class="text-xs font-bold uppercase tracking-widest">Belum ada data transaksi</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+<!-- =====================================================
+     MODAL FILTER EXPORT PDF
+     ===================================================== -->
+<div id="modalExport"
+     class="fixed inset-0 z-50 hidden items-center justify-center"
+     style="background:rgba(0,0,0,0.55); backdrop-filter:blur(4px);">
+
+  <div class="bg-white rounded-[32px] shadow-2xl w-full max-w-lg mx-4 overflow-hidden"
+       style="animation: modalMasuk .25s cubic-bezier(.34,1.56,.64,1);">
+
+    <!-- Header Modal -->
+    <div class="bg-[#1a4a2e] px-8 py-6 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center shadow-lg">
+          <i class="fas fa-file-pdf text-white text-sm"></i>
+        </div>
+        <div>
+          <h4 class="text-white font-black text-base uppercase tracking-tight">Export Laporan PDF</h4>
+          <p class="text-white/40 text-[10px] font-bold uppercase tracking-widest">Pilih filter data yang ingin diekspor</p>
+        </div>
+      </div>
+      <button onclick="tutupModalExport()"
+              class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
+        <i class="fas fa-times text-xs"></i>
+      </button>
+    </div>
+
+    <!-- Body Modal -->
+    <div class="px-8 py-7 space-y-5">
+
+      <!-- Periode Tanggal -->
+      <div>
+        <label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">
+          <i class="fas fa-calendar-alt text-[#2D5A27] mr-1"></i> Periode Tanggal
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <p class="text-[9px] text-gray-400 font-bold uppercase tracking-widest mb-1">Dari Tanggal</p>
+            <input type="date" id="exp_dari"
+                   class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-700
+                          focus:outline-none focus:border-[#2D5A27] focus:ring-2 focus:ring-[#2D5A27]/10 transition">
+          </div>
+          <div>
+            <p class="text-[9px] text-gray-400 font-bold uppercase tracking-widest mb-1">Sampai Tanggal</p>
+            <input type="date" id="exp_sampai"
+                   class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-700
+                          focus:outline-none focus:border-[#2D5A27] focus:ring-2 focus:ring-[#2D5A27]/10 transition">
+          </div>
+        </div>
+        <!-- Shortcut periode -->
+        <div class="flex gap-2 mt-2 flex-wrap">
+          <button onclick="setPeriode('bulan_ini')"
+                  class="text-[9px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg
+                         bg-[#2D5A27]/10 text-[#2D5A27] hover:bg-[#2D5A27] hover:text-white transition">
+            Bulan Ini
+          </button>
+          <button onclick="setPeriode('bulan_lalu')"
+                  class="text-[9px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg
+                         bg-[#2D5A27]/10 text-[#2D5A27] hover:bg-[#2D5A27] hover:text-white transition">
+            Bulan Lalu
+          </button>
+          <button onclick="setPeriode('tahun_ini')"
+                  class="text-[9px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg
+                         bg-[#2D5A27]/10 text-[#2D5A27] hover:bg-[#2D5A27] hover:text-white transition">
+            Tahun Ini
+          </button>
+          <button onclick="setPeriode('reset')"
+                  class="text-[9px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg
+                         bg-gray-100 text-gray-500 hover:bg-gray-200 transition">
+            Semua Waktu
+          </button>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <hr class="border-gray-100">
+
+      <!-- Tipe Transaksi -->
+      <div>
+        <label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">
+          <i class="fas fa-exchange-alt text-[#2D5A27] mr-1"></i> Tipe Transaksi
+        </label>
+        <div class="grid grid-cols-3 gap-2">
+          <label class="cursor-pointer">
+            <input type="radio" name="exp_tipe" value="" class="sr-only" checked>
+            <div class="tipe-btn text-center py-2.5 px-3 rounded-xl border-2 border-[#2D5A27] bg-[#2D5A27] text-white
+                        text-[10px] font-black uppercase tracking-widest transition tipe-aktif">
+              Semua
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="exp_tipe" value="Masuk" class="sr-only">
+            <div class="tipe-btn text-center py-2.5 px-3 rounded-xl border-2 border-gray-200 text-gray-500
+                        text-[10px] font-black uppercase tracking-widest transition hover:border-green-500 hover:text-green-600">
+              <i class="fas fa-arrow-down mr-1 text-green-500"></i> Masuk
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="exp_tipe" value="Keluar" class="sr-only">
+            <div class="tipe-btn text-center py-2.5 px-3 rounded-xl border-2 border-gray-200 text-gray-500
+                        text-[10px] font-black uppercase tracking-widest transition hover:border-red-500 hover:text-red-600">
+              <i class="fas fa-arrow-up mr-1 text-red-500"></i> Keluar
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Kategori / Deskripsi Produk -->
+      <div>
+        <label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">
+          <i class="fas fa-tag text-[#2D5A27] mr-1"></i> Filter Kategori / Produk
+        </label>
+        <div class="relative">
+          <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-300 text-xs"></i>
+          <input type="text" id="exp_kategori"
+                 placeholder="Contoh: Pakan, Penjualan, Obat... (kosongkan = semua)"
+                 class="w-full border border-gray-200 rounded-xl pl-10 pr-4 py-2.5 text-sm font-semibold text-gray-700
+                        focus:outline-none focus:border-[#2D5A27] focus:ring-2 focus:ring-[#2D5A27]/10 transition placeholder-gray-300">
+        </div>
+        <!-- Shortcut kategori populer -->
+        <div class="flex gap-2 mt-2 flex-wrap">
+          <button onclick="setKategori('Penjualan')"
+                  class="kat-chip text-[9px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full
+                         bg-blue-50 text-blue-600 border border-blue-200 hover:bg-blue-600 hover:text-white transition">
+            Penjualan
+          </button>
+          <button onclick="setKategori('Pakan')"
+                  class="kat-chip text-[9px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full
+                         bg-yellow-50 text-yellow-700 border border-yellow-200 hover:bg-yellow-500 hover:text-white transition">
+            Pakan
+          </button>
+          <button onclick="setKategori('Obat')"
+                  class="kat-chip text-[9px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full
+                         bg-purple-50 text-purple-600 border border-purple-200 hover:bg-purple-600 hover:text-white transition">
+            Obat
+          </button>
+          <button onclick="setKategori('Operasional')"
+                  class="kat-chip text-[9px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full
+                         bg-orange-50 text-orange-600 border border-orange-200 hover:bg-orange-500 hover:text-white transition">
+            Operasional
+          </button>
+          <button onclick="setKategori('')"
+                  class="kat-chip text-[9px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full
+                         bg-gray-100 text-gray-500 border border-gray-200 hover:bg-gray-300 hover:text-gray-800 transition">
+            Hapus Filter
+          </button>
+        </div>
+      </div>
+
+      <!-- Preview Filter -->
+      <div id="previewFilter"
+           class="bg-[#f0f7f0] border border-[#2D5A27]/20 rounded-xl px-5 py-3 hidden">
+        <p class="text-[9px] font-black text-[#2D5A27] uppercase tracking-widest mb-1">
+          <i class="fas fa-eye mr-1"></i> Preview Filter Aktif:
+        </p>
+        <p id="previewTeks" class="text-xs font-bold text-gray-600"></p>
+      </div>
+
+    </div>
+
+    <!-- Footer Modal -->
+    <div class="px-8 pb-7 flex gap-3">
+      <button onclick="tutupModalExport()"
+              class="flex-1 py-3 rounded-2xl border-2 border-gray-200 text-gray-500 text-[10px]
+                     font-black uppercase tracking-widest hover:bg-gray-50 transition">
+        <i class="fas fa-times mr-2"></i> Batal
+      </button>
+      <button onclick="jalankanExport()"
+              class="flex-2 flex-grow-[2] py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white
+                     text-[10px] font-black uppercase tracking-widest transition shadow-lg shadow-red-600/30
+                     flex items-center justify-center gap-2">
+        <i class="fas fa-file-pdf"></i>
+        <span>Download PDF Sekarang</span>
+      </button>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- =====================================================
+     STYLE & SCRIPT MODAL
+     ===================================================== -->
+<style>
+  @keyframes modalMasuk {
+    from { opacity: 0; transform: scale(.92) translateY(16px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .tipe-aktif {
+    border-color: #2D5A27 !important;
+    background: #2D5A27 !important;
+    color: #fff !important;
+  }
+</style>
+
+<script>
+const BASE_EXPORT_URL = "{{ url_for('export_pdf_keuangan') }}";
+
+function bukaModalExport() {
+  const m = document.getElementById('modalExport');
+  m.classList.remove('hidden');
+  m.classList.add('flex');
+  updatePreview();
+}
+
+function tutupModalExport() {
+  const m = document.getElementById('modalExport');
+  m.classList.add('hidden');
+  m.classList.remove('flex');
+}
+
+// Klik di luar modal → tutup
+document.getElementById('modalExport').addEventListener('click', function(e) {
+  if (e.target === this) tutupModalExport();
+});
+
+// ── Shortcut periode ────────────────────────────────
+function setPeriode(mode) {
+  const today = new Date();
+  let dari = '', sampai = '';
+
+  if (mode === 'bulan_ini') {
+    dari   = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-01`;
+    sampai = today.toISOString().slice(0,10);
+  } else if (mode === 'bulan_lalu') {
+    const bl = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    const akhirBL = new Date(today.getFullYear(), today.getMonth(), 0);
+    dari   = bl.toISOString().slice(0,10);
+    sampai = akhirBL.toISOString().slice(0,10);
+  } else if (mode === 'tahun_ini') {
+    dari   = `${today.getFullYear()}-01-01`;
+    sampai = today.toISOString().slice(0,10);
+  } else {
+    dari = ''; sampai = '';
+  }
+
+  document.getElementById('exp_dari').value   = dari;
+  document.getElementById('exp_sampai').value = sampai;
+  updatePreview();
+}
+
+// ── Shortcut kategori ───────────────────────────────
+function setKategori(val) {
+  document.getElementById('exp_kategori').value = val;
+  updatePreview();
+}
+
+// ── Radio tipe → styling visual ──────────────────────
+document.querySelectorAll('input[name="exp_tipe"]').forEach(radio => {
+  radio.addEventListener('change', function() {
+    document.querySelectorAll('.tipe-btn').forEach(btn => {
+      btn.classList.remove('tipe-aktif');
+    });
+    this.nextElementSibling.classList.add('tipe-aktif');
+    updatePreview();
+  });
+});
+
+// Listeners untuk update preview real-time
+document.getElementById('exp_dari').addEventListener('change', updatePreview);
+document.getElementById('exp_sampai').addEventListener('change', updatePreview);
+document.getElementById('exp_kategori').addEventListener('input', updatePreview);
+
+// ── Preview filter ───────────────────────────────────
+function updatePreview() {
+  const dari     = document.getElementById('exp_dari').value;
+  const sampai   = document.getElementById('exp_sampai').value;
+  const kategori = document.getElementById('exp_kategori').value.trim();
+  const tipe     = document.querySelector('input[name="exp_tipe"]:checked').value;
+
+  const parts = [];
+  if (dari && sampai)   parts.push(`📅 ${dari} s/d ${sampai}`);
+  else if (dari)        parts.push(`📅 Dari ${dari}`);
+  else if (sampai)      parts.push(`📅 Sampai ${sampai}`);
+  else                  parts.push('📅 Semua periode');
+
+  if (tipe === 'Masuk')  parts.push('⬇️ Hanya Pemasukan');
+  else if (tipe === 'Keluar') parts.push('⬆️ Hanya Pengeluaran');
+  else                   parts.push('🔄 Semua Tipe');
+
+  if (kategori) parts.push(`🏷️ Kategori mengandung "${kategori}"`);
+  else          parts.push('🏷️ Semua Kategori');
+
+  const prev = document.getElementById('previewFilter');
+  const teks = document.getElementById('previewTeks');
+  prev.classList.remove('hidden');
+  teks.textContent = parts.join('  ·  ');
+}
+
+// ── Jalankan export ──────────────────────────────────
+function jalankanExport() {
+  const dari     = document.getElementById('exp_dari').value;
+  const sampai   = document.getElementById('exp_sampai').value;
+  const kategori = document.getElementById('exp_kategori').value.trim();
+  const tipe     = document.querySelector('input[name="exp_tipe"]:checked').value;
+
+  const params = new URLSearchParams();
+  if (dari)     params.append('dari',     dari);
+  if (sampai)   params.append('sampai',   sampai);
+  if (tipe)     params.append('tipe',     tipe);
+  if (kategori) params.append('kategori', kategori);
+
+  const url = BASE_EXPORT_URL + (params.toString() ? '?' + params.toString() : '');
+
+  // Animasi tombol saat loading
+  const btn = event.currentTarget;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Membuat PDF...';
+  btn.disabled = true;
+
+  // Buka PDF di tab baru / download
+  window.open(url, '_blank');
+
+  // Reset tombol setelah 2.5 detik
+  setTimeout(() => {
+    btn.innerHTML = '<i class="fas fa-file-pdf mr-2"></i> Download PDF Sekarang';
+    btn.disabled = false;
+    tutupModalExport();
+  }, 2500);
+}
+</script>
+
+{% endblock %}

@@ -1,0 +1,237 @@
+<!-- ============================================================
+     TAMBAHKAN KODE INI ke list_keuangan.html (keuangan kas)
+     Letakkan SEBELUM tag </body> atau di akhir {% block content %}
+     ============================================================ -->
+
+<!-- TOMBOL EXPORT PDF — ganti tombol lama dengan ini -->
+<!-- Cari tombol "Export PDF" yang lama, ganti dengan: -->
+<button onclick="toggleModalExport(true)"
+        class="flex items-center gap-2 px-5 py-3 bg-red-500 hover:bg-red-600 text-white
+               text-[10px] font-black uppercase tracking-widest rounded-2xl transition
+               shadow-lg shadow-red-500/20">
+    <i class="fas fa-file-pdf"></i> Export PDF
+</button>
+
+
+<!-- ===== MODAL FILTER EXPORT PDF ===== -->
+<div id="modalExportPDF"
+     class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[999] hidden items-center justify-center"
+     onclick="closeExportOutside(event)">
+    <div class="bg-white rounded-[32px] w-full max-w-lg mx-4 shadow-2xl overflow-hidden">
+
+        <!-- Header Modal -->
+        <div class="bg-gradient-to-r from-red-500 to-red-700 p-6 flex justify-between items-center">
+            <div>
+                <h2 class="text-xl font-black italic text-white tracking-tight">Export Laporan PDF</h2>
+                <p class="text-xs text-red-200 font-bold mt-1 uppercase tracking-widest">Pilih filter data yang ingin diekspor</p>
+            </div>
+            <button onclick="toggleModalExport(false)"
+                    class="w-8 h-8 rounded-xl bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition">
+                <i class="fas fa-times text-sm"></i>
+            </button>
+        </div>
+
+        <!-- Form Filter -->
+        <form id="formExport" class="p-6 space-y-5">
+
+            <!-- Rentang Tanggal -->
+            <div>
+                <label class="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-3 block">
+                    <i class="fas fa-calendar-alt text-red-400 mr-1"></i> Rentang Tanggal
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-[9px] font-bold text-gray-400 mb-1 block uppercase">Dari Tanggal</label>
+                        <input type="date" id="exportDari"
+                               class="w-full px-4 py-3 rounded-2xl border border-gray-100 bg-gray-50 text-sm font-semibold text-gray-700
+                                      focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 transition">
+                    </div>
+                    <div>
+                        <label class="text-[9px] font-bold text-gray-400 mb-1 block uppercase">Sampai Tanggal</label>
+                        <input type="date" id="exportSampai"
+                               class="w-full px-4 py-3 rounded-2xl border border-gray-100 bg-gray-50 text-sm font-semibold text-gray-700
+                                      focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 transition">
+                    </div>
+                </div>
+                <p class="text-[9px] text-gray-400 mt-1 ml-1 italic">* Kosongkan untuk ekspor semua tanggal</p>
+            </div>
+
+            <!-- Filter Tipe Transaksi -->
+            <div>
+                <label class="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-3 block">
+                    <i class="fas fa-exchange-alt text-red-400 mr-1"></i> Tipe Transaksi
+                </label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="pilihTipe('')"
+                            id="tipe-semua"
+                            class="tipe-btn py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition border-2 border-[#2D5A27] bg-[#2D5A27] text-white">
+                        Semua
+                    </button>
+                    <button type="button" onclick="pilihTipe('Masuk')"
+                            id="tipe-masuk"
+                            class="tipe-btn py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition border-2 border-gray-200 text-gray-500 hover:border-green-400">
+                        <i class="fas fa-arrow-down text-green-500"></i> Masuk
+                    </button>
+                    <button type="button" onclick="pilihTipe('Keluar')"
+                            id="tipe-keluar"
+                            class="tipe-btn py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition border-2 border-gray-200 text-gray-500 hover:border-red-400">
+                        <i class="fas fa-arrow-up text-red-500"></i> Keluar
+                    </button>
+                </div>
+                <input type="hidden" id="exportTipe" value="">
+            </div>
+
+            <!-- Filter Kategori -->
+            <div>
+                <label class="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-3 block">
+                    <i class="fas fa-tag text-red-400 mr-1"></i> Kategori / Produk
+                </label>
+                <input type="text" id="exportKategori"
+                       placeholder="Contoh: Pakan, Penjualan, Obat... (kosong = semua)"
+                       class="w-full px-4 py-3 rounded-2xl border border-gray-100 bg-gray-50 text-sm font-semibold text-gray-700
+                              focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 transition">
+                <p class="text-[9px] text-gray-400 mt-1 ml-1 italic">* Ketik sebagian nama kategori untuk filter, kosongkan untuk semua</p>
+
+                <!-- Shortcut kategori populer -->
+                <div class="flex flex-wrap gap-2 mt-2">
+                    <button type="button" onclick="setKategori('')"
+                            class="px-3 py-1 rounded-xl bg-gray-100 text-gray-500 text-[9px] font-black uppercase hover:bg-gray-200 transition">
+                        Semua
+                    </button>
+                    <button type="button" onclick="setKategori('Penjualan')"
+                            class="px-3 py-1 rounded-xl bg-green-100 text-green-700 text-[9px] font-black uppercase hover:bg-green-200 transition">
+                        Penjualan
+                    </button>
+                    <button type="button" onclick="setKategori('Pakan')"
+                            class="px-3 py-1 rounded-xl bg-yellow-100 text-yellow-700 text-[9px] font-black uppercase hover:bg-yellow-200 transition">
+                        Pakan
+                    </button>
+                    <button type="button" onclick="setKategori('Obat')"
+                            class="px-3 py-1 rounded-xl bg-blue-100 text-blue-700 text-[9px] font-black uppercase hover:bg-blue-200 transition">
+                        Obat
+                    </button>
+                    <button type="button" onclick="setKategori('Operasional')"
+                            class="px-3 py-1 rounded-xl bg-purple-100 text-purple-700 text-[9px] font-black uppercase hover:bg-purple-200 transition">
+                        Operasional
+                    </button>
+                    <button type="button" onclick="setKategori('Gaji')"
+                            class="px-3 py-1 rounded-xl bg-red-100 text-red-700 text-[9px] font-black uppercase hover:bg-red-200 transition">
+                        Gaji
+                    </button>
+                </div>
+            </div>
+
+            <!-- Preview info -->
+            <div class="bg-gray-50 rounded-2xl p-4 border border-gray-100">
+                <p class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Preview Filter</p>
+                <p id="previewFilter" class="text-xs font-semibold text-[#2D5A27]">Semua transaksi akan diekspor</p>
+            </div>
+
+            <!-- Tombol Aksi -->
+            <div class="flex gap-3 pt-1">
+                <button type="button" onclick="toggleModalExport(false)"
+                        class="flex-1 py-3 rounded-2xl border border-gray-200 text-gray-500 text-[10px] font-black uppercase tracking-widest hover:bg-gray-50 transition">
+                    Batal
+                </button>
+                <button type="button" onclick="doExport()"
+                        class="flex-1 py-3 bg-red-500 hover:bg-red-600 text-white text-[10px] font-black uppercase tracking-widest rounded-2xl transition shadow-lg shadow-red-500/20 flex items-center justify-center gap-2">
+                    <i class="fas fa-file-pdf"></i> Download PDF
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// Toggle modal
+function toggleModalExport(show) {
+    const m = document.getElementById('modalExportPDF');
+    if (show) {
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+        updatePreview();
+    } else {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        document.body.style.overflow = '';
+    }
+}
+
+function closeExportOutside(e) {
+    if (e.target === document.getElementById('modalExportPDF')) toggleModalExport(false);
+}
+
+// Pilih tipe transaksi
+function pilihTipe(val) {
+    document.getElementById('exportTipe').value = val;
+    // Reset semua tombol
+    document.querySelectorAll('.tipe-btn').forEach(btn => {
+        btn.className = btn.className
+            .replace('border-[#2D5A27] bg-[#2D5A27] text-white', '')
+            .replace('border-green-500 bg-green-500 text-white', '')
+            .replace('border-red-500 bg-red-500 text-white', '');
+        btn.classList.add('border-2', 'border-gray-200', 'text-gray-500');
+    });
+    // Aktifkan tombol yang dipilih
+    const idMap = { '': 'tipe-semua', 'Masuk': 'tipe-masuk', 'Keluar': 'tipe-keluar' };
+    const btn = document.getElementById(idMap[val]);
+    if (btn) {
+        btn.classList.remove('border-gray-200', 'text-gray-500');
+        if (val === '')       btn.classList.add('border-[#2D5A27]', 'bg-[#2D5A27]', 'text-white');
+        if (val === 'Masuk')  btn.classList.add('border-green-500', 'bg-green-500', 'text-white');
+        if (val === 'Keluar') btn.classList.add('border-red-500',   'bg-red-500',   'text-white');
+    }
+    updatePreview();
+}
+
+// Set kategori dari shortcut
+function setKategori(val) {
+    document.getElementById('exportKategori').value = val;
+    updatePreview();
+}
+
+// Update teks preview filter
+function updatePreview() {
+    const dari     = document.getElementById('exportDari').value;
+    const sampai   = document.getElementById('exportSampai').value;
+    const tipe     = document.getElementById('exportTipe').value;
+    const kategori = document.getElementById('exportKategori').value;
+
+    let parts = [];
+    if (dari && sampai) parts.push(`📅 ${dari} s/d ${sampai}`);
+    else if (dari)      parts.push(`📅 Dari ${dari}`);
+    else if (sampai)    parts.push(`📅 Sampai ${sampai}`);
+    if (tipe)           parts.push(`🔄 Tipe: ${tipe}`);
+    if (kategori)       parts.push(`🏷️ Kategori: ${kategori}`);
+
+    const el = document.getElementById('previewFilter');
+    el.textContent = parts.length > 0 ? parts.join('  |  ') : 'Semua transaksi akan diekspor';
+}
+
+// Jalankan export
+function doExport() {
+    const dari     = document.getElementById('exportDari').value;
+    const sampai   = document.getElementById('exportSampai').value;
+    const tipe     = document.getElementById('exportTipe').value;
+    const kategori = document.getElementById('exportKategori').value;
+
+    let url = '/keuangan_kas/export?';
+    if (dari)     url += `dari=${dari}&`;
+    if (sampai)   url += `sampai=${sampai}&`;
+    if (tipe)     url += `tipe=${encodeURIComponent(tipe)}&`;
+    if (kategori) url += `kategori=${encodeURIComponent(kategori)}&`;
+
+    // Buka download di tab baru
+    window.open(url, '_blank');
+    toggleModalExport(false);
+}
+
+// Event listener perubahan input untuk update preview real-time
+document.addEventListener('DOMContentLoaded', function() {
+    ['exportDari', 'exportSampai', 'exportKategori'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', updatePreview);
+    });
+});
+</script>

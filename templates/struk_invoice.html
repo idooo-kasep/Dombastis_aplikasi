@@ -1,0 +1,449 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4">
+
+    <!-- TOMBOL AKSI -->
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-6 no-print">
+        <div class="flex gap-2">
+            <a href="{{ url_for('list_keuangan_invoice') }}"
+               class="bg-white text-gray-400 px-4 py-3 rounded-xl font-black uppercase text-[10px]
+                      tracking-widest border border-gray-100 shadow-sm hover:text-[#2D5A27]
+                      transition flex items-center gap-2">
+                <i class="fas fa-arrow-left"></i> Kembali
+            </a>
+            <button onclick="window.print()"
+                    class="bg-[#2D5A27] text-white px-6 py-3 rounded-xl font-black uppercase
+                           text-[10px] tracking-widest shadow-lg hover:bg-[#1a3a18]
+                           transition flex items-center gap-2">
+                <i class="fas fa-print"></i> Cetak Invoice (2 Rangkap)
+            </button>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="sendWA('input')"
+                    class="bg-green-500 text-white px-5 py-3 rounded-xl font-black uppercase
+                           text-[10px] tracking-widest shadow-lg hover:bg-green-600
+                           transition flex items-center gap-2">
+                <i class="fab fa-whatsapp text-lg"></i> Kirim ke Nomor Lain
+            </button>
+            <button onclick="sendWA('admin')"
+                    class="bg-blue-600 text-white px-5 py-3 rounded-xl font-black uppercase
+                           text-[10px] tracking-widest shadow-lg hover:bg-blue-700
+                           transition flex items-center gap-2">
+                <i class="fas fa-user-shield"></i> Lapor ke Admin
+            </button>
+        </div>
+    </div>
+
+    {# =============================================================
+       PARSE ITEMS — 3 prioritas:
+       1) items_json  (form multi-produk baru)
+       2) string "Nama (berat) Rp harga | Nama2 ..."  (format lama)
+       3) fallback 1 item tunggal
+    ============================================================= #}
+    {%- set p_items = [] -%}
+
+    {%- if transaksi[10] -%}
+        {# FORMAT BARU: items_json #}
+        {%- for it in (transaksi[10] | from_json) -%}
+            {%- set qty = it.jumlah | int -%}
+            {%- set hs  = it.harga_satuan | float -%}
+            {%- set _ = p_items.append({
+                'nama'    : it.produk | default('') | string,
+                'jumlah'  : qty,
+                'subtotal': (it.subtotal | default(qty * hs)) | float
+            }) -%}
+        {%- endfor -%}
+
+    {%- elif transaksi[3] and ' | ' in (transaksi[3] | string) -%}
+        {# FORMAT LAMA: pipe-separated "Nama (berat) Rp harga" #}
+        {%- for part in (transaksi[3] | string).split(' | ') -%}
+            {%- set p = part.strip() -%}
+            {%- if p -%}
+                {%- set spl = p.split(') Rp ') -%}
+                {%- if spl | length > 1 -%}
+                    {%- set nb   = spl[0].rsplit(' (', 1) -%}
+                    {%- set nama = nb[0].strip() -%}
+                    {%- set brt  = nb[1].strip() if nb | length > 1 else '' -%}
+                    {%- set display = nama ~ (' (' ~ brt ~ ')' if brt else '') -%}
+                    {# Hapus titik ribuan IDR sebelum konversi float #}
+                    {%- set harga_clean = spl[1].strip().replace('.','').replace(',','.') -%}
+                    {%- set harga_val   = harga_clean | float -%}
+                {%- else -%}
+                    {%- set display   = p -%}
+                    {%- set harga_val = (transaksi[5] | float) -%}
+                {%- endif -%}
+                {%- set _ = p_items.append({
+                    'nama'    : display,
+                    'jumlah'  : 1,
+                    'subtotal': harga_val
+                }) -%}
+            {%- endif -%}
+        {%- endfor -%}
+
+    {%- else -%}
+        {# FALLBACK: 1 item #}
+        {%- set _ = p_items.append({
+            'nama'    : (transaksi[3] or '-') | string,
+            'jumlah'  : transaksi[4] | int,
+            'subtotal': transaksi[5] | float
+        }) -%}
+    {%- endif -%}
+
+
+    {# =============================================================
+       MAKRO TABEL — format Foto 1: No | Produk | Jumlah | Total Harga
+    ============================================================= #}
+    {%- macro tabel_produk() -%}
+    <div class="border-x-2 border-t-2 border-gray-800 overflow-hidden">
+        <table class="w-full border-collapse text-[12px]">
+            <thead>
+                <tr class="bg-[#2D5A27] text-white text-[11px] font-black uppercase tracking-widest">
+                    <th class="border-r-2 border-b-2 border-gray-800 p-2 w-10 text-center">No</th>
+                    <th class="border-r-2 border-b-2 border-gray-800 p-2 text-left">Produk</th>
+                    <th class="border-r-2 border-b-2 border-gray-800 p-2 w-20 text-center">Jumlah</th>
+                    <th class="border-b-2 border-gray-800 p-2 w-44 text-right">Total Harga</th>
+                </tr>
+            </thead>
+            <tbody class="font-bold text-gray-800">
+                {%- for item in p_items -%}
+                <tr class="border-b border-gray-200 {{ 'bg-white' if loop.index is odd else 'bg-[#f7fdf7]' }}">
+                    <td class="border-r-2 border-gray-300 p-3 text-center text-gray-500 align-top">
+                        {{ loop.index }}
+                    </td>
+                    <td class="border-r-2 border-gray-300 p-3 uppercase leading-snug">
+                        {{ item.nama }}
+                    </td>
+                    <td class="border-r-2 border-gray-300 p-3 text-center align-top">
+                        {{ item.jumlah }}
+                    </td>
+                    <td class="p-3 text-right align-top text-[#2D5A27]">
+                        Rp {{ "{:,.0f}".format(item.subtotal) }}
+                    </td>
+                </tr>
+                {%- endfor -%}
+                {# Baris kosong pengisi minimal 5 baris #}
+                {%- for i in range([5 - p_items | length, 0] | max) -%}
+                <tr class="h-9 border-b border-gray-100 bg-white">
+                    <td class="border-r-2 border-gray-200 p-3 text-center text-gray-100">
+                        {{ p_items | length + loop.index }}
+                    </td>
+                    <td class="border-r-2 border-gray-200 p-3"></td>
+                    <td class="border-r-2 border-gray-200 p-3"></td>
+                    <td class="p-3"></td>
+                </tr>
+                {%- endfor -%}
+            </tbody>
+            <tfoot>
+                <tr class="font-black text-[13px] border-t-2 border-gray-800 bg-[#edfaed]">
+                    <td colspan="3"
+                        class="border-r-2 border-gray-800 p-3 text-right uppercase
+                               tracking-widest text-[#2D5A27]">
+                        Total Keseluruhan ({{ transaksi[4] }} Ekor)
+                    </td>
+                    <td id="wa-total"
+                        class="p-3 text-right italic text-[#2D5A27] font-black text-base">
+                        Rp {{ "{:,.0f}".format(transaksi[5] | float) }}
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    {%- endmacro -%}
+
+
+    <!-- ========================================================
+         LEMBAR 1 — PENJUAL
+    ======================================================== -->
+    <div class="bg-white p-8 md:p-12 shadow-2xl border border-gray-100 relative
+                text-gray-900 mb-4 invoice-page" id="printable-area">
+
+        <div class="absolute top-4 right-4 bg-[#2D5A27] text-white text-[9px] font-black
+                    uppercase tracking-widest px-3 py-1 rounded-full no-print">
+            Lembar 1 — Penjual
+        </div>
+        <div class="hidden cetak-label"
+             style="text-align:right;font-size:9px;font-weight:900;text-transform:uppercase;
+                    letter-spacing:2px;color:#2D5A27;margin-bottom:4px;">
+            Lembar 1 — Arsip Penjual (Dombastis)
+        </div>
+
+        <!-- Header -->
+        <div class="flex items-start gap-6 border-b-2 border-[#2D5A27] pb-6 mb-8">
+            <img src="{{ url_for('static', filename='img/logo.png') }}"
+                 alt="Logo" class="w-20 h-20 object-contain">
+            <div class="flex-1">
+                <h1 class="text-3xl font-black text-[#2D5A27] tracking-tight leading-none mb-1">
+                    Dombastis
+                </h1>
+                <p class="text-[11px] font-bold text-gray-600 uppercase">
+                    Jl. Nglerep-Trayang, Kec Ngronggot, Nganjuk
+                </p>
+                <p class="text-[11px] font-bold text-gray-600 uppercase">Telp: 0877-8750-2950</p>
+            </div>
+            <div class="text-right">
+                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">No Invoice</p>
+                <p id="wa-inv" class="font-black text-[#2D5A27] text-2xl italic">
+                    #{{ transaksi[1] }}
+                </p>
+                <p class="text-[10px] font-bold text-gray-400 mt-1">{{ hari_ini }}</p>
+                <p class="font-black text-gray-700">{{ transaksi[8] }}</p>
+            </div>
+        </div>
+
+        <h2 class="text-center text-xl font-black uppercase tracking-[0.2em] text-gray-800 mb-6">
+            Invoice Pembelian
+        </h2>
+
+        <div class="mb-6">
+            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Kepada Yth:</p>
+            <p id="wa-nama" class="font-black text-[#2D5A27] uppercase text-sm">{{ transaksi[2] }}</p>
+        </div>
+
+        {{ tabel_produk() }}
+
+        <div class="mt-10 grid grid-cols-2 gap-10">
+            <div class="text-[11px] space-y-3">
+                <div class="bg-gray-50 p-3 border-l-4 border-[#2D5A27]">
+                    <p class="font-black text-gray-700 italic text-[10px]">
+                        "Dokumen ini merupakan arsip penjualan resmi Dombastis Farm."
+                    </p>
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Dicetak oleh:</p>
+                    <p class="font-black text-[#2D5A27] uppercase text-[11px]">{{ session['username'] }}</p>
+                </div>
+            </div>
+
+            <div class="text-[12px]">
+                <table class="w-full border-collapse mb-8">
+                    <tr class="font-black border-b border-gray-200">
+                        <td class="py-2">Total Tagihan</td>
+                        <td class="text-right py-2">
+                            Rp {{ "{:,.0f}".format(transaksi[5] | float) }}
+                        </td>
+                    </tr>
+                    <tr class="text-green-600 font-black border-b border-gray-300">
+                        <td class="py-2">Telah Dibayar</td>
+                        <td class="text-right py-2">
+                            Rp {{ "{:,.0f}".format(transaksi[6] | float) }}
+                        </td>
+                    </tr>
+                    <tr class="font-black text-base {{ 'text-red-600' if transaksi[7] > 0 else 'text-[#2D5A27]' }}">
+                        <td class="py-2 uppercase">Sisa Tagihan</td>
+                        <td id="wa-sisa" class="text-right py-2 font-black">
+                            {%- if transaksi[7] <= 0 -%}
+                                <span class="text-green-600">Rp 0 (LUNAS ✓)</span>
+                            {%- else -%}
+                                Rp {{ "{:,.0f}".format(transaksi[7] | float) }}
+                            {%- endif -%}
+                        </td>
+                    </tr>
+                </table>
+                <div class="text-right mt-10 px-4">
+                    <p class="text-[11px] italic text-gray-500">Hormat kami,</p>
+                    <p class="text-[11px] font-black uppercase mt-1 tracking-widest">Manager Dombastis</p>
+                    <div class="h-14"></div>
+                    <p class="font-black border-b-2 border-gray-800 inline-block uppercase italic px-6 text-sm">
+                        {{ session['username'] }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="absolute inset-0 flex items-center justify-center opacity-[0.025] pointer-events-none">
+            <img src="{{ url_for('static', filename='img/logo.png') }}" alt="" class="w-2/3">
+        </div>
+    </div>
+
+    <!-- Garis Potong -->
+    <div class="my-4 flex items-center gap-3 no-print">
+        <div class="flex-1 border-t-2 border-dashed border-gray-300"></div>
+        <span class="text-gray-400 text-xs font-bold uppercase tracking-widest">✂ Potong Di Sini</span>
+        <div class="flex-1 border-t-2 border-dashed border-gray-300"></div>
+    </div>
+    <div class="garis-potong hidden"
+         style="border-top:2px dashed #ccc;text-align:center;font-size:9px;color:#999;padding:4px 0;margin:6px 0;">
+        ✂ ─────────────────────────────────────────── ✂
+    </div>
+
+
+    <!-- ========================================================
+         LEMBAR 2 — PEMBELI
+    ======================================================== -->
+    <div class="bg-white p-8 md:p-12 shadow-2xl border border-gray-100 relative
+                text-gray-900 invoice-page" id="printable-area-2">
+
+        <div class="absolute top-4 right-4 bg-blue-600 text-white text-[9px] font-black
+                    uppercase tracking-widest px-3 py-1 rounded-full no-print">
+            Lembar 2 — Pembeli
+        </div>
+        <div class="hidden cetak-label"
+             style="text-align:right;font-size:9px;font-weight:900;text-transform:uppercase;
+                    letter-spacing:2px;color:#1d4ed8;margin-bottom:4px;">
+            Lembar 2 — Bukti Pembeli
+        </div>
+
+        <!-- Header -->
+        <div class="flex items-start gap-6 border-b-2 border-[#2D5A27] pb-6 mb-8">
+            <img src="{{ url_for('static', filename='img/logo.png') }}"
+                 alt="Logo" class="w-20 h-20 object-contain">
+            <div class="flex-1">
+                <h1 class="text-3xl font-black text-[#2D5A27] tracking-tight leading-none mb-1">
+                    Dombastis
+                </h1>
+                <p class="text-[11px] font-bold text-gray-600 uppercase">
+                    Jl. Nglerep-Trayang, Kec Ngronggot, Nganjuk
+                </p>
+                <p class="text-[11px] font-bold text-gray-600 uppercase">Telp: 0877-8750-2950</p>
+            </div>
+            <div class="text-right">
+                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">No Invoice</p>
+                <p class="font-black text-[#2D5A27] text-2xl italic">#{{ transaksi[1] }}</p>
+                <p class="text-[10px] font-bold text-gray-400 mt-1">{{ hari_ini }}</p>
+                <p class="font-black text-gray-700">{{ transaksi[8] }}</p>
+            </div>
+        </div>
+
+        <h2 class="text-center text-xl font-black uppercase tracking-[0.2em] text-gray-800 mb-6">
+            Bukti Pembelian
+        </h2>
+
+        <div class="mb-6">
+            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Pembeli:</p>
+            <p class="font-black text-[#2D5A27] uppercase text-sm">{{ transaksi[2] }}</p>
+        </div>
+
+        {{ tabel_produk() }}
+
+        <div class="mt-10 grid grid-cols-2 gap-10">
+            <div class="text-[11px] space-y-3">
+                <p class="font-black text-gray-800 text-[13px] italic">Pembayaran Melalui:</p>
+                <div class="font-black text-gray-800 leading-relaxed">
+                    <p>FARAH FAWZYAH HUSNANIATI</p>
+                    <p class="text-[#2D5A27]">Bank Mandiri 1710006188174</p>
+                </div>
+                <div class="bg-yellow-50 p-3 border-l-4 border-yellow-400">
+                    <p class="font-black text-gray-700 italic text-[10px]">
+                        "Simpan bukti ini sebagai tanda bukti pembelian yang sah."
+                    </p>
+                </div>
+            </div>
+
+            <div class="text-[12px]">
+                <table class="w-full border-collapse mb-4">
+                    <tr class="font-black border-b border-gray-200">
+                        <td class="py-2">Total Tagihan</td>
+                        <td class="text-right py-2">
+                            Rp {{ "{:,.0f}".format(transaksi[5] | float) }}
+                        </td>
+                    </tr>
+                    <tr class="text-green-600 font-black border-b border-gray-300">
+                        <td class="py-2">Telah Dibayar</td>
+                        <td class="text-right py-2">
+                            Rp {{ "{:,.0f}".format(transaksi[6] | float) }}
+                        </td>
+                    </tr>
+                    <tr class="font-black text-base {{ 'text-red-600' if transaksi[7] > 0 else 'text-[#2D5A27]' }}">
+                        <td class="py-2 uppercase">Sisa Tagihan</td>
+                        <td class="text-right py-2 font-black">
+                            {%- if transaksi[7] <= 0 -%}
+                                <span class="text-green-600">Rp 0 (LUNAS ✓)</span>
+                            {%- else -%}
+                                Rp {{ "{:,.0f}".format(transaksi[7] | float) }}
+                            {%- endif -%}
+                        </td>
+                    </tr>
+                </table>
+
+                {%- if transaksi[7] <= 0 -%}
+                <div class="bg-green-50 border-2 border-green-400 rounded-xl p-3 text-center">
+                    <p class="font-black text-green-600 uppercase tracking-widest text-sm">✓ LUNAS</p>
+                    <p class="text-[10px] text-green-500 font-bold">Pembayaran Telah Selesai</p>
+                </div>
+                {%- else -%}
+                <div class="bg-red-50 border-2 border-red-300 rounded-xl p-3 text-center">
+                    <p class="font-black text-red-500 uppercase tracking-widest text-sm">⚠ BELUM LUNAS</p>
+                    <p class="text-[10px] text-red-400 font-bold">Harap segera melunasi sisa tagihan</p>
+                </div>
+                {%- endif -%}
+            </div>
+        </div>
+
+        <!-- Tanda Tangan 2 Pihak -->
+        <div class="mt-10 grid grid-cols-2 gap-10 text-[11px]">
+            <div class="text-center">
+                <p class="font-bold text-gray-500 italic mb-16">Pihak Penjual,</p>
+                <div class="border-b-2 border-gray-800 mx-8"></div>
+                <p class="font-black uppercase mt-1 tracking-widest text-[10px]">Dombastis Farm</p>
+            </div>
+            <div class="text-center">
+                <p class="font-bold text-gray-500 italic mb-16">Pihak Pembeli,</p>
+                <div class="border-b-2 border-gray-800 mx-8"></div>
+                <p class="font-black uppercase mt-1 tracking-widest text-[10px]">{{ transaksi[2] }}</p>
+            </div>
+        </div>
+
+        <div class="absolute inset-0 flex items-center justify-center opacity-[0.025] pointer-events-none">
+            <img src="{{ url_for('static', filename='img/logo.png') }}" alt="" class="w-2/3">
+        </div>
+    </div>
+</div>
+
+<script>
+function sendWA(target) {
+    const nama  = document.getElementById('wa-nama').innerText;
+    const inv   = document.getElementById('wa-inv').innerText;
+    const total = document.getElementById('wa-total').innerText;
+    const sisa  = document.getElementById('wa-sisa').innerText;
+    const noAdmin = "6287787502950";
+    let msg  = `*INVOICE DOMBASTIS FARM*%0A`;
+    msg += `-----------------------------------%0A`;
+    msg += `*No Invoice:* ${inv}%0A`;
+    msg += `*Pelanggan:* ${nama}%0A`;
+    msg += `*Total Tagihan:* ${total}%0A`;
+    msg += `*Sisa Tagihan:* ${sisa}%0A`;
+    msg += `-----------------------------------%0A`;
+    msg += `Pembayaran:%0A*Bank Mandiri:* 1710006188174%0A`;
+    msg += `*A/n:* Farah Fawzyah Husnaniati%0A`;
+    msg += `%0ATerima kasih telah mempercayai Dombastis!`;
+    if (target === 'admin') {
+        window.open(`https://wa.me/${noAdmin}?text=${msg}`, '_blank');
+    } else {
+        const hp = prompt("Masukkan nomor WhatsApp (contoh: 628123456789):");
+        if (hp) window.open(`https://wa.me/${hp.replace(/\D/g,'')}?text=${msg}`, '_blank');
+    }
+}
+</script>
+
+<style>
+    @media print {
+        body { background: white !important; }
+        .no-print { display: none !important; }
+        .cetak-label { display: block !important; }
+        .garis-potong { display: block !important; }
+        .invoice-page {
+            box-shadow: none !important;
+            border: none !important;
+            page-break-after: always;
+            margin: 0 !important;
+            padding: 20px !important;
+        }
+        .invoice-page:last-child { page-break-after: avoid; }
+        .bg-\[\#2D5A27\] {
+            background-color: #2D5A27 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .bg-\[\#edfaed\] {
+            background-color: #edfaed !important;
+            -webkit-print-color-adjust: exact;
+        }
+        .bg-\[\#f7fdf7\] {
+            background-color: #f7fdf7 !important;
+            -webkit-print-color-adjust: exact;
+        }
+        .text-\[\#2D5A27\] { color: #2D5A27 !important; }
+    }
+</style>
+{% endblock %}

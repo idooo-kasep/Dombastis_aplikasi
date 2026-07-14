@@ -1,0 +1,408 @@
+{% extends 'base.html' %}
+{% block title %}Manajemen Kamar — Dombastis{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-8">
+
+    <!-- ===== HEADER ===== -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4" data-aos="fade-down">
+        <div>
+            <h1 class="text-3xl font-black text-dombaGreen uppercase italic tracking-tighter">
+                🏠 Manajemen Kamar
+            </h1>
+            <p class="text-gray-400 text-sm font-medium mt-1">
+                Kelola isi setiap kamar kandang secara detail
+            </p>
+        </div>
+        {% if session.get('role') == 'admin' %}
+        <button onclick="bukaModalTambahKamar()"
+            class="bg-dombaYellow text-dombaGreen px-6 py-3 rounded-2xl font-black text-xs uppercase shadow-lg shadow-dombaYellow/20 hover:scale-105 transition flex items-center gap-2 btn-shine">
+            <i class="fas fa-plus-circle"></i> Tambah Kamar Baru
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- ===== RINGKASAN STATS ===== -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4" data-aos="fade-up">
+        <div class="bg-white rounded-[24px] p-5 border border-gray-100 shadow-sm hover-up">
+            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Total Kamar</p>
+            <p class="text-3xl font-black text-dombaGreen">{{ total_kamar }}</p>
+            <p class="text-[10px] text-gray-400 mt-1">Barat + Timur</p>
+        </div>
+        <div class="bg-white rounded-[24px] p-5 border border-gray-100 shadow-sm hover-up">
+            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Total Domba</p>
+            <p class="text-3xl font-black text-dombaGreen">{{ total_domba }}</p>
+            <p class="text-[10px] text-gray-400 mt-1">Semua kamar</p>
+        </div>
+        <div class="bg-white rounded-[24px] p-5 border border-gray-100 shadow-sm hover-up">
+            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Kandang Barat</p>
+            <p class="text-3xl font-black text-blue-600">{{ total_barat }}</p>
+            <p class="text-[10px] text-gray-400 mt-1">ekor</p>
+        </div>
+        <div class="bg-white rounded-[24px] p-5 border border-gray-100 shadow-sm hover-up">
+            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Kandang Timur</p>
+            <p class="text-3xl font-black text-orange-500">{{ total_timur }}</p>
+            <p class="text-[10px] text-gray-400 mt-1">ekor</p>
+        </div>
+    </div>
+
+    <!-- ===== KANDANG BARAT ===== -->
+    <div data-aos="fade-up" data-aos-delay="50">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 bg-blue-600 rounded-2xl flex items-center justify-center text-white">
+                <i class="fas fa-map-marker-alt"></i>
+            </div>
+            <div>
+                <h2 class="text-xl font-black text-dombaGreen uppercase tracking-tight">Kandang Barat</h2>
+                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{{ kamar_barat|length }} kamar aktif</p>
+            </div>
+        </div>
+
+        {% if kamar_barat %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for kamar in kamar_barat %}
+            <div class="bg-white rounded-[28px] border border-gray-100 shadow-sm overflow-hidden hover-up group">
+                <!-- Header kamar -->
+                <div class="bg-gradient-to-r from-blue-600 to-blue-500 p-5 relative overflow-hidden">
+                    <div class="relative z-10">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="text-blue-100 text-[9px] font-black uppercase tracking-[0.3em]">Kamar</p>
+                                <p class="text-white text-4xl font-black leading-none">{{ kamar.nomor }}</p>
+                                <p class="text-blue-100 text-[10px] font-bold mt-1">Kandang Barat</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-white text-2xl font-black">{{ kamar.total }}</p>
+                                <p class="text-blue-100 text-[9px] font-bold uppercase">Ekor</p>
+                            </div>
+                        </div>
+                        <!-- Bar jantan/betina -->
+                        <div class="mt-4">
+                            <div class="flex justify-between text-[9px] font-black text-blue-100 uppercase mb-1">
+                                <span>♂ Jantan {{ kamar.jantan }}</span>
+                                <span>{{ kamar.betina }} Betina ♀</span>
+                            </div>
+                            {% if kamar.total > 0 %}
+                            <div class="h-1.5 bg-blue-700/50 rounded-full overflow-hidden">
+                                <div class="h-full bg-dombaYellow rounded-full transition-all duration-700"
+                                     style="width: {{ (kamar.jantan / kamar.total * 100)|round }}%"></div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <i class="fas fa-door-open absolute -right-4 -bottom-4 text-8xl text-blue-700/30"></i>
+                </div>
+
+                <!-- Isi kamar -->
+                <div class="p-5">
+                    <!-- Jenis domba -->
+                    {% if kamar.jenis_list %}
+                    <div class="mb-4">
+                        <p class="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-2">Jenis Domba</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            {% for jenis, jumlah in kamar.jenis_list %}
+                            <span class="px-2.5 py-1 bg-gray-50 border border-gray-100 rounded-xl text-[10px] font-bold text-gray-600">
+                                {{ jenis }} <span class="text-dombaGreen font-black">×{{ jumlah }}</span>
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Berat rata-rata -->
+                    <div class="flex items-center justify-between py-3 border-t border-gray-50">
+                        <div class="text-center flex-1">
+                            <p class="text-[9px] font-black text-gray-400 uppercase tracking-wider">Rata-rata Berat</p>
+                            <p class="text-lg font-black text-dombaGreen">{{ kamar.avg_berat }} <span class="text-xs font-bold text-gray-400">kg</span></p>
+                        </div>
+                        <div class="w-px h-8 bg-gray-100"></div>
+                        <div class="text-center flex-1">
+                            <p class="text-[9px] font-black text-gray-400 uppercase tracking-wider">Total Berat</p>
+                            <p class="text-lg font-black text-dombaGreen">{{ kamar.total_berat }} <span class="text-xs font-bold text-gray-400">kg</span></p>
+                        </div>
+                    </div>
+
+                    <!-- Aksi -->
+                    <div class="flex gap-2 mt-3">
+                        <a href="{{ url_for('detail_kamar', lokasi='Barat', nomor=kamar.nomor) }}"
+                           class="flex-1 py-2.5 bg-blue-50 text-blue-600 rounded-xl text-[10px] font-black uppercase text-center hover:bg-blue-600 hover:text-white transition">
+                            <i class="fas fa-eye mr-1"></i> Lihat Detail
+                        </a>
+                        {% if session.get('role') == 'admin' %}
+                        <button onclick="bukaModalTambahDomba('Barat', '{{ kamar.nomor }}')"
+                            class="flex-1 py-2.5 bg-dombaYellow/10 text-dombaGreen rounded-xl text-[10px] font-black uppercase hover:bg-dombaYellow transition">
+                            <i class="fas fa-plus mr-1"></i> Tambah
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="bg-white rounded-[24px] border border-dashed border-gray-200 p-12 text-center">
+            <i class="fas fa-door-open text-4xl text-gray-200 mb-3 block"></i>
+            <p class="text-gray-300 font-bold">Belum ada kamar di Kandang Barat</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ===== KANDANG TIMUR ===== -->
+    <div data-aos="fade-up" data-aos-delay="100">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 bg-orange-500 rounded-2xl flex items-center justify-center text-white">
+                <i class="fas fa-map-marker-alt"></i>
+            </div>
+            <div>
+                <h2 class="text-xl font-black text-dombaGreen uppercase tracking-tight">Kandang Timur</h2>
+                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{{ kamar_timur|length }} kamar aktif</p>
+            </div>
+        </div>
+
+        {% if kamar_timur %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for kamar in kamar_timur %}
+            <div class="bg-white rounded-[28px] border border-gray-100 shadow-sm overflow-hidden hover-up group">
+                <!-- Header kamar -->
+                <div class="bg-gradient-to-r from-orange-500 to-orange-400 p-5 relative overflow-hidden">
+                    <div class="relative z-10">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="text-orange-100 text-[9px] font-black uppercase tracking-[0.3em]">Kamar</p>
+                                <p class="text-white text-4xl font-black leading-none">{{ kamar.nomor }}</p>
+                                <p class="text-orange-100 text-[10px] font-bold mt-1">Kandang Timur</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-white text-2xl font-black">{{ kamar.total }}</p>
+                                <p class="text-orange-100 text-[9px] font-bold uppercase">Ekor</p>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="flex justify-between text-[9px] font-black text-orange-100 uppercase mb-1">
+                                <span>♂ Jantan {{ kamar.jantan }}</span>
+                                <span>{{ kamar.betina }} Betina ♀</span>
+                            </div>
+                            {% if kamar.total > 0 %}
+                            <div class="h-1.5 bg-orange-600/50 rounded-full overflow-hidden">
+                                <div class="h-full bg-dombaYellow rounded-full transition-all duration-700"
+                                     style="width: {{ (kamar.jantan / kamar.total * 100)|round }}%"></div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <i class="fas fa-door-open absolute -right-4 -bottom-4 text-8xl text-orange-600/30"></i>
+                </div>
+
+                <div class="p-5">
+                    {% if kamar.jenis_list %}
+                    <div class="mb-4">
+                        <p class="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-2">Jenis Domba</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            {% for jenis, jumlah in kamar.jenis_list %}
+                            <span class="px-2.5 py-1 bg-gray-50 border border-gray-100 rounded-xl text-[10px] font-bold text-gray-600">
+                                {{ jenis }} <span class="text-dombaGreen font-black">×{{ jumlah }}</span>
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="flex items-center justify-between py-3 border-t border-gray-50">
+                        <div class="text-center flex-1">
+                            <p class="text-[9px] font-black text-gray-400 uppercase tracking-wider">Rata-rata Berat</p>
+                            <p class="text-lg font-black text-dombaGreen">{{ kamar.avg_berat }} <span class="text-xs font-bold text-gray-400">kg</span></p>
+                        </div>
+                        <div class="w-px h-8 bg-gray-100"></div>
+                        <div class="text-center flex-1">
+                            <p class="text-[9px] font-black text-gray-400 uppercase tracking-wider">Total Berat</p>
+                            <p class="text-lg font-black text-dombaGreen">{{ kamar.total_berat }} <span class="text-xs font-bold text-gray-400">kg</span></p>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 mt-3">
+                        <a href="{{ url_for('detail_kamar', lokasi='Timur', nomor=kamar.nomor) }}"
+                           class="flex-1 py-2.5 bg-orange-50 text-orange-600 rounded-xl text-[10px] font-black uppercase text-center hover:bg-orange-500 hover:text-white transition">
+                            <i class="fas fa-eye mr-1"></i> Lihat Detail
+                        </a>
+                        {% if session.get('role') == 'admin' %}
+                        <button onclick="bukaModalTambahDomba('Timur', '{{ kamar.nomor }}')"
+                            class="flex-1 py-2.5 bg-dombaYellow/10 text-dombaGreen rounded-xl text-[10px] font-black uppercase hover:bg-dombaYellow transition">
+                            <i class="fas fa-plus mr-1"></i> Tambah
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="bg-white rounded-[24px] border border-dashed border-gray-200 p-12 text-center">
+            <i class="fas fa-door-open text-4xl text-gray-200 mb-3 block"></i>
+            <p class="text-gray-300 font-bold">Belum ada kamar di Kandang Timur</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ===== MODAL TAMBAH DOMBA KE KAMAR ===== -->
+<div id="modalTambahDomba" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white rounded-[32px] w-full max-w-lg shadow-2xl animate__animated animate__fadeInUp animate__faster">
+        <div class="p-6 bg-dombaGreen rounded-t-[32px] flex items-center justify-between">
+            <div>
+                <h3 class="text-white font-black text-lg uppercase italic tracking-tight">Tambah Domba ke Kamar</h3>
+                <p id="labelKamarModal" class="text-dombaYellow/70 text-[10px] font-bold uppercase tracking-widest mt-0.5"></p>
+            </div>
+            <button onclick="tutupModalTambahDomba()" class="w-9 h-9 bg-white/10 hover:bg-white/20 rounded-xl flex items-center justify-center text-white transition">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <form action="{{ url_for('tambah_domba_ke_kamar') }}" method="POST" class="p-6 space-y-4">
+            <input type="hidden" name="lokasi_kandang" id="inputLokasiKamar">
+            <input type="hidden" name="nomor_kamar" id="inputNomorKamar">
+
+            <div class="grid grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-black text-dombaGreen uppercase tracking-widest">Nama Domba</label>
+                    <input type="text" name="nama_domba" required
+                        class="w-full px-4 py-3 bg-gray-50 rounded-2xl font-bold text-dombaGreen text-sm border-none focus:ring-2 focus:ring-dombaYellow"
+                        placeholder="Contoh: Domba 01">
+                </div>
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-black text-dombaGreen uppercase tracking-widest">Ear Tag ID</label>
+                    <input type="text" name="ear_tag_id"
+                        class="w-full px-4 py-3 bg-gray-50 rounded-2xl font-bold text-dombaGreen text-sm border-none focus:ring-2 focus:ring-dombaYellow"
+                        placeholder="Contoh: ET-001">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-black text-dombaGreen uppercase tracking-widest">Jenis Kelamin</label>
+                    <select name="jenis_kelamin" required
+                        class="w-full px-4 py-3 bg-gray-50 rounded-2xl font-bold text-dombaGreen text-sm border-none focus:ring-2 focus:ring-dombaYellow appearance-none">
+                        <option value="Jantan">♂ Jantan</option>
+                        <option value="Betina">♀ Betina</option>
+                    </select>
+                </div>
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-black text-dombaGreen uppercase tracking-widest">Jenis Domba</label>
+                    <select name="jenis_domba"
+                        class="w-full px-4 py-3 bg-gray-50 rounded-2xl font-bold text-dombaGreen text-sm border-none focus:ring-2 focus:ring-dombaYellow appearance-none">
+                        <option value="Lokal">Lokal</option>
+                        <option value="Merino">Merino</option>
+                        <option value="Garut">Garut</option>
+                        <option value="Dorper">Dorper</option>
+                        <option value="Suffolk">Suffolk</option>
+                        <option value="Lainnya">Lainnya</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-black text-dombaGreen uppercase tracking-widest">Berat (kg)</label>
+                    <input type="number" name="berat_kg" step="0.1" min="0"
+                        class="w-full px-4 py-3 bg-gray-50 rounded-2xl font-bold text-dombaGreen text-sm border-none focus:ring-2 focus:ring-dombaYellow"
+                        placeholder="0.0">
+                </div>
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-black text-dombaGreen uppercase tracking-widest">Jumlah Ekor</label>
+                    <input type="number" name="jumlah" min="1" value="1"
+                        class="w-full px-4 py-3 bg-gray-50 rounded-2xl font-bold text-dombaGreen text-sm border-none focus:ring-2 focus:ring-dombaYellow"
+                        placeholder="1">
+                    <p class="text-[9px] text-gray-400 italic">*Otomatis buat data domba sebanyak jumlah ini</p>
+                </div>
+            </div>
+
+            <button type="submit"
+                class="w-full py-4 bg-dombaYellow text-dombaGreen font-black uppercase tracking-widest rounded-2xl shadow-lg shadow-dombaYellow/20 hover:scale-[1.02] active:scale-95 transition text-sm btn-shine">
+                <i class="fas fa-plus-circle mr-2"></i> Simpan & Masukkan ke Kamar
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- ===== MODAL TAMBAH KAMAR BARU ===== -->
+<div id="modalTambahKamar" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white rounded-[32px] w-full max-w-md shadow-2xl animate__animated animate__fadeInUp animate__faster">
+        <div class="p-6 bg-dombaGreen rounded-t-[32px] flex items-center justify-between">
+            <div>
+                <h3 class="text-white font-black text-lg uppercase italic tracking-tight">Tambah Kamar Baru</h3>
+                <p class="text-dombaYellow/70 text-[10px] font-bold uppercase tracking-widest mt-0.5">Buat kamar kosong baru</p>
+            </div>
+            <button onclick="tutupModalTambahKamar()" class="w-9 h-9 bg-white/10 hover:bg-white/20 rounded-xl flex items-center justify-center text-white transition">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <form action="{{ url_for('tambah_kamar_baru') }}" method="POST" class="p-6 space-y-4">
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-black text-dombaGreen uppercase tracking-widest">Lokasi Kandang</label>
+                <select name="lokasi_kandang" required
+                    class="w-full px-4 py-3 bg-gray-50 rounded-2xl font-bold text-dombaGreen text-sm border-none focus:ring-2 focus:ring-dombaYellow appearance-none">
+                    <option value="Barat">🔵 Kandang Barat</option>
+                    <option value="Timur">🟠 Kandang Timur</option>
+                </select>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-black text-dombaGreen uppercase tracking-widest">Nomor Kamar</label>
+                <input type="number" name="nomor_kamar" required min="1"
+                    class="w-full px-4 py-3 bg-gray-50 rounded-2xl font-bold text-dombaGreen text-sm border-none focus:ring-2 focus:ring-dombaYellow"
+                    placeholder="Contoh: 5">
+                <p class="text-[9px] text-gray-400 italic">*Kamar akan muncul setelah ada domba yang dimasukkan</p>
+            </div>
+
+            <div class="p-4 bg-dombaYellow/10 rounded-2xl border border-dombaYellow/20">
+                <p class="text-[10px] text-dombaGreen font-black uppercase tracking-wider flex items-center gap-2">
+                    <i class="fas fa-info-circle text-dombaYellow"></i> Info
+                </p>
+                <p class="text-[10px] text-gray-500 mt-1 leading-relaxed">
+                    Kamar baru akan langsung terbuka. Kamu bisa langsung memasukkan domba ke kamar ini setelah dibuat.
+                </p>
+            </div>
+
+            <button type="submit"
+                class="w-full py-4 bg-dombaYellow text-dombaGreen font-black uppercase tracking-widest rounded-2xl shadow-lg shadow-dombaYellow/20 hover:scale-[1.02] active:scale-95 transition text-sm btn-shine">
+                <i class="fas fa-door-open mr-2"></i> Buat Kamar
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+function bukaModalTambahDomba(lokasi, nomor) {
+    document.getElementById('inputLokasiKamar').value = lokasi;
+    document.getElementById('inputNomorKamar').value = nomor;
+    document.getElementById('labelKamarModal').innerText = 'Kandang ' + lokasi + ' — Kamar ' + nomor;
+    const modal = document.getElementById('modalTambahDomba');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+function tutupModalTambahDomba() {
+    const modal = document.getElementById('modalTambahDomba');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+function bukaModalTambahKamar() {
+    const modal = document.getElementById('modalTambahKamar');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+function tutupModalTambahKamar() {
+    const modal = document.getElementById('modalTambahKamar');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+// Tutup modal kalau klik di luar
+['modalTambahDomba','modalTambahKamar'].forEach(id => {
+    document.getElementById(id).addEventListener('click', function(e) {
+        if (e.target === this) {
+            this.classList.add('hidden');
+            this.classList.remove('flex');
+        }
+    });
+});
+</script>
+{% endblock %}

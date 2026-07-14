@@ -1,0 +1,381 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div>
+            <h1 class="text-4xl font-black text-[#2D5A27] uppercase italic tracking-tighter leading-none">Manajemen Tugas</h1>
+            <p class="text-gray-400 text-sm font-medium mt-1">Laporan Operasional & Checklist Harian Kandang</p>
+        </div>
+        <div class="bg-white p-2 px-4 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-yellow-400 flex items-center justify-center text-[#2D5A27] shadow-inner">
+                <i class="fas fa-user-clock"></i>
+            </div>
+            <div>
+                <p class="text-[10px] font-black text-gray-300 uppercase leading-none mb-1">Petugas Aktif</p>
+                <p class="text-xs font-black text-[#2D5A27] uppercase tracking-tighter">{{ session['username'] }} ({{ session['role'] }})</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+        <!-- FORM INPUT LAPORAN -->
+        <div class="lg:col-span-1">
+            <form action="{{ url_for('tugas') }}" method="POST" enctype="multipart/form-data"
+                  class="bg-white p-8 rounded-[40px] shadow-sm border border-gray-100 sticky top-8">
+                <h3 class="font-black text-[#2D5A27] text-sm uppercase tracking-widest mb-6 flex items-center gap-2">
+                    <i class="fas fa-check-double text-yellow-400"></i> Input Laporan Harian
+                </h3>
+
+                <!-- Pilih Kandang -->
+                <div class="space-y-3 mb-6">
+                    <label class="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">Pilih Lokasi Kandang</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <label class="cursor-pointer group">
+                            <input type="radio" name="lokasi_tugas" value="Barat" class="hidden peer" required>
+                            <div class="p-4 text-center rounded-[24px] border-2 border-gray-100 bg-white peer-checked:border-[#2D5A27] peer-checked:bg-[#2D5A27] peer-checked:text-white transition-all duration-300 shadow-sm">
+                                <i class="fas fa-arrow-left mb-1 text-lg group-hover:scale-110 transition"></i>
+                                <p class="font-black text-[10px] uppercase">Kandang Barat</p>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer group">
+                            <input type="radio" name="lokasi_tugas" value="Timur" class="hidden peer" required>
+                            <div class="p-4 text-center rounded-[24px] border-2 border-gray-100 bg-white peer-checked:border-blue-600 peer-checked:bg-blue-600 peer-checked:text-white transition-all duration-300 shadow-sm">
+                                <i class="fas fa-arrow-right mb-1 text-lg group-hover:scale-110 transition"></i>
+                                <p class="font-black text-[10px] uppercase">Kandang Timur</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Tasks dengan foto -->
+                <div class="space-y-2">
+                    {% set tasks = [
+                        ('buat_pakan', 'Membuat Pakan', 'fa-mortar-pestle', 'foto_buat_pakan'),
+                        ('beri_pakan', 'Memberi Pakan', 'fa-utensils', 'foto_beri_pakan'),
+                        ('sapu_kandang', 'Menyapu Kandang', 'fa-broom', 'foto_sapu_kandang'),
+                        ('disinfektan', 'Disinfektan', 'fa-spray-can', 'foto_disinfektan'),
+                        ('bersih_tandon', 'Bersih Tandon', 'fa-water', 'foto_bersih_tandon'),
+                        ('cek_garam', 'Cek Bambu Garam', 'fa-cube', 'foto_cek_garam')
+                    ] %}
+
+                    {% for id, label, icon, foto_name in tasks %}
+                    <div class="bg-gray-50/50 rounded-2xl border border-transparent hover:border-gray-100 hover:bg-white hover:shadow-sm transition-all duration-200 overflow-hidden">
+                        <label class="flex items-center justify-between p-3 cursor-pointer group">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-gray-400 group-hover:text-[#2D5A27] shadow-sm">
+                                    <i class="fas {{ icon }} text-xs"></i>
+                                </div>
+                                <span class="font-bold text-gray-700 text-sm">{{ label }}</span>
+                            </div>
+                            <input type="checkbox" name="{{ id }}" id="chk_{{ id }}"
+                                   class="w-5 h-5 rounded-lg border-gray-200 text-[#2D5A27] focus:ring-[#2D5A27]"
+                                   onchange="toggleFoto('foto_area_{{ id }}', this.checked)">
+                        </label>
+                        <!-- Area upload foto (muncul saat checkbox dicentang) -->
+                        <div id="foto_area_{{ id }}" class="hidden px-3 pb-3">
+                            <label class="flex items-center gap-2 p-2 bg-white border-2 border-dashed border-gray-200 rounded-xl cursor-pointer hover:border-[#2D5A27] transition group">
+                                <i class="fas fa-camera text-gray-400 group-hover:text-[#2D5A27] text-sm"></i>
+                                <span class="text-[10px] font-bold text-gray-400 group-hover:text-[#2D5A27]" id="lbl_{{ foto_name }}">Upload Foto Dokumentasi (opsional)</span>
+                                <input type="file" name="{{ foto_name }}" accept="image/*" class="hidden"
+                                       onchange="updateLabel(this, 'lbl_{{ foto_name }}')">
+                            </label>
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    <!-- Cukur Domba -->
+                    <div class="bg-gray-50/50 rounded-2xl overflow-hidden border border-transparent">
+                        <div class="flex items-center justify-between p-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-gray-400 shadow-sm">
+                                    <i class="fas fa-cut text-xs"></i>
+                                </div>
+                                <span class="font-bold text-gray-700 text-sm">Cukur Domba</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="number" name="cukur_domba" id="inp_cukur" value="0" min="0"
+                                       class="w-16 p-1 text-center bg-white border border-gray-200 rounded-lg font-black text-[#2D5A27] focus:ring-2 focus:ring-yellow-400"
+                                       onchange="toggleFoto('foto_area_cukur', parseInt(this.value)>0)">
+                                <span class="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">Ekor</span>
+                            </div>
+                        </div>
+                        <div id="foto_area_cukur" class="hidden px-3 pb-3">
+                            <label class="flex items-center gap-2 p-2 bg-white border-2 border-dashed border-gray-200 rounded-xl cursor-pointer hover:border-[#2D5A27] transition group">
+                                <i class="fas fa-camera text-gray-400 group-hover:text-[#2D5A27] text-sm"></i>
+                                <span class="text-[10px] font-bold text-gray-400 group-hover:text-[#2D5A27]" id="lbl_foto_cukur">Upload Foto Cukur (opsional)</span>
+                                <input type="file" name="foto_cukur" accept="image/*" class="hidden"
+                                       onchange="updateLabel(this, 'lbl_foto_cukur')">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-5">
+                    <textarea name="catatan" placeholder="Ada kendala atau laporan tambahan?"
+                              class="w-full p-4 bg-gray-50 border-none rounded-2xl text-sm focus:ring-2 focus:ring-yellow-400 transition-all" rows="3"></textarea>
+                </div>
+
+                <button type="submit" class="w-full mt-5 bg-[#2D5A27] text-white py-4 rounded-[24px] font-black uppercase tracking-[0.15em] hover:bg-[#1a3a18] transition-all shadow-xl shadow-[#2D5A27]/20 hover:scale-[1.02] active:scale-95">
+                    Kirim Laporan Harian
+                </button>
+            </form>
+        </div>
+
+        <!-- RIWAYAT + SEARCHING -->
+        <div class="lg:col-span-2 space-y-4">
+
+            <!-- FILTER SEARCHING (admin only) -->
+            {% if session['role'] == 'admin' %}
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+                <h4 class="font-black text-[#2D5A27] text-xs uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <i class="fas fa-search text-yellow-400"></i> Filter & Cari Laporan Karyawan
+                </h4>
+                <form method="GET" action="{{ url_for('tugas') }}" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1">Nama Karyawan</label>
+                        <input type="text" name="cari_user" value="{{ cari_user }}" placeholder="Semua karyawan"
+                               class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold focus:border-[#2D5A27] focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1">Lokasi Kandang</label>
+                        <select name="cari_lokasi" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold focus:border-[#2D5A27] focus:outline-none">
+                            <option value="">Semua Lokasi</option>
+                            <option value="Barat" {% if cari_lokasi=='Barat' %}selected{% endif %}>Kandang Barat</option>
+                            <option value="Timur" {% if cari_lokasi=='Timur' %}selected{% endif %}>Kandang Timur</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1">Dari Tanggal</label>
+                        <input type="date" name="cari_dari" value="{{ cari_dari }}"
+                               class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold focus:border-[#2D5A27] focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1">Sampai Tanggal</label>
+                        <input type="date" name="cari_sampai" value="{{ cari_sampai }}"
+                               class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold focus:border-[#2D5A27] focus:outline-none">
+                    </div>
+                    <div class="col-span-2 md:col-span-4 flex gap-2">
+                        <button type="submit"
+                                class="px-5 py-2 bg-[#2D5A27] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1a3a18] transition flex items-center gap-2">
+                            <i class="fas fa-search"></i> Cari
+                        </button>
+                        <a href="{{ url_for('tugas') }}"
+                           class="px-5 py-2 bg-gray-100 text-gray-600 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-gray-200 transition flex items-center gap-2">
+                            <i class="fas fa-times"></i> Reset
+                        </a>
+                        {% if cari_user or cari_lokasi or cari_dari or cari_sampai %}
+                        <span class="px-3 py-2 bg-yellow-100 text-yellow-700 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-1">
+                            <i class="fas fa-filter"></i> {{ logs|length }} Hasil
+                        </span>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+            {% endif %}
+
+            <!-- TABEL RIWAYAT -->
+            <div class="bg-white rounded-[40px] shadow-sm border border-gray-100 overflow-hidden">
+                <div class="p-6 border-b border-gray-50 flex justify-between items-center bg-gray-50/30">
+                    <h3 class="font-black text-[#2D5A27] text-sm uppercase tracking-widest italic">Riwayat Kerja Kandang</h3>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                        <span class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Live Updates</span>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left min-w-[640px]">
+                        <thead class="bg-white text-[10px] uppercase text-gray-400 font-black tracking-widest border-b border-gray-50">
+                            <tr>
+                                <th class="px-5 py-4">Tgl & Lokasi</th>
+                                <th class="px-5 py-4">Aktivitas & Foto</th>
+                                <th class="px-5 py-4 text-center">Cukur</th>
+                                <th class="px-5 py-4">Catatan</th>
+                                {% if session['role'] == 'admin' %}
+                                <th class="px-5 py-4 text-center">Aksi</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50">
+                            {# Tuple index baru (dengan foto):
+                               0=id, 1=user_id, 2=tanggal, 3=lokasi_kandang,
+                               4=buat_pakan, 5=foto_buat_pakan,
+                               6=beri_pakan, 7=foto_beri_pakan,
+                               8=sapu_kandang, 9=foto_sapu_kandang,
+                               10=cukur_domba, 11=foto_cukur,
+                               12=disinfektan, 13=foto_disinfektan,
+                               14=bersih_tandon, 15=foto_bersih_tandon,
+                               16=cek_garam, 17=foto_cek_garam,
+                               18=catatan, 19=username #}
+                            {% for log in logs %}
+                            <tr class="hover:bg-gray-50/80 transition group">
+                                <td class="px-5 py-5">
+                                    <p class="font-black text-[#2D5A27] text-sm leading-none">{{ log[2] }}</p>
+                                    <div class="flex items-center gap-2 mt-2">
+                                        {% if log[3] == 'Barat' %}
+                                        <span class="px-2 py-0.5 bg-[#2D5A27] text-yellow-400 text-[9px] font-black rounded-md shadow-sm italic uppercase">BARAT</span>
+                                        {% elif log[3] == 'Timur' %}
+                                        <span class="px-2 py-0.5 bg-blue-600 text-white text-[9px] font-black rounded-md shadow-sm italic uppercase">TIMUR</span>
+                                        {% endif %}
+                                        <span class="text-[9px] font-bold text-gray-400 uppercase tracking-tighter italic">
+                                            By: {{ log[19] if log|length > 19 else session['username'] }}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="px-5 py-5">
+                                    <div class="flex gap-1.5 flex-wrap max-w-[220px]">
+                                        {% set aktivitas = [
+                                            (log[4], log[5], 'fa-mortar-pestle', 'bg-green-100 text-green-600', 'Buat Pakan'),
+                                            (log[6], log[7], 'fa-utensils', 'bg-blue-100 text-blue-600', 'Beri Pakan'),
+                                            (log[8], log[9], 'fa-broom', 'bg-yellow-100 text-yellow-600', 'Sapu Kandang'),
+                                            (log[12], log[13], 'fa-spray-can', 'bg-purple-100 text-purple-600', 'Disinfektan'),
+                                            (log[14], log[15], 'fa-water', 'bg-cyan-100 text-cyan-600', 'Bersih Tandon'),
+                                            (log[16], log[17], 'fa-cube', 'bg-orange-100 text-orange-600', 'Cek Garam')
+                                        ] %}
+                                        {% for done, foto, icon, cls, title in aktivitas %}
+                                            {% if done %}
+                                            <span class="relative group/ikon">
+                                                {% if foto %}
+                                                <button onclick="bukaFoto('{{ url_for('static', filename='uploads/tugas/') }}{{ foto }}', '{{ title }}')"
+                                                        class="w-7 h-7 rounded-lg {{ cls }} flex items-center justify-center text-xs shadow-sm ring-2 ring-offset-1 ring-green-400 cursor-pointer hover:scale-110 transition"
+                                                        title="{{ title }} — ada foto, klik lihat">
+                                                    <i class="fas {{ icon }}"></i>
+                                                </button>
+                                                <span class="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border border-white flex items-center justify-center">
+                                                    <i class="fas fa-camera text-white" style="font-size:6px"></i>
+                                                </span>
+                                                {% else %}
+                                                <span class="w-7 h-7 rounded-lg {{ cls }} flex items-center justify-center text-xs shadow-sm" title="{{ title }}">
+                                                    <i class="fas {{ icon }}"></i>
+                                                </span>
+                                                {% endif %}
+                                            </span>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                                <td class="px-5 py-5 text-center">
+                                    <div class="inline-flex flex-col items-center gap-1">
+                                        <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-gray-50 border-2 border-gray-100 font-black text-[#2D5A27] group-hover:bg-[#2D5A27] group-hover:text-white group-hover:border-[#2D5A27] transition-all shadow-sm">
+                                            {{ log[10] }}
+                                        </div>
+                                        {% if log[11] %}
+                                        <button onclick="bukaFoto('{{ url_for('static', filename='uploads/tugas/') }}{{ log[11] }}', 'Foto Cukur')"
+                                                class="text-[9px] font-bold text-green-600 hover:underline flex items-center gap-0.5">
+                                            <i class="fas fa-camera"></i> foto
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="px-5 py-5">
+                                    <p class="text-xs text-gray-500 italic max-w-[130px] truncate group-hover:whitespace-normal group-hover:overflow-visible transition-all">
+                                        {{ log[18] if log[18] else 'Tidak ada catatan.' }}
+                                    </p>
+                                </td>
+                                {% if session['role'] == 'admin' %}
+                                <td class="px-5 py-5 text-center">
+                                    <a href="{{ url_for('hapus_log_kerja', id=log[0]) }}"
+                                       onclick="return confirm('Hapus laporan ini? Foto dokumentasi juga akan dihapus!')"
+                                       class="w-8 h-8 rounded-xl bg-red-50 text-red-400 hover:bg-red-500 hover:text-white transition flex items-center justify-center mx-auto shadow-sm"
+                                       title="Hapus Laporan">
+                                        <i class="fas fa-trash-alt text-xs"></i>
+                                    </a>
+                                </td>
+                                {% endif %}
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="{% if session['role'] == 'admin' %}5{% else %}4{% endif %}" class="px-8 py-24 text-center">
+                                    <div class="flex flex-col items-center opacity-20">
+                                        <i class="fas fa-clipboard-list text-6xl mb-4 text-[#2D5A27]"></i>
+                                        <p class="font-black uppercase tracking-widest text-sm italic">
+                                            {% if cari_user or cari_lokasi or cari_dari or cari_sampai %}
+                                            Tidak ada laporan sesuai filter
+                                            {% else %}
+                                            Belum ada laporan harian
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="p-4 bg-gray-50/50 border-t border-gray-50 text-center">
+                    <p class="text-[9px] font-black text-gray-400 uppercase tracking-[0.3em]">Dombastis Operations Log System v3.0</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- MODAL LIGHTBOX FOTO -->
+<div id="modalFoto" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4"
+     onclick="tutupFoto()">
+    <div class="relative max-w-2xl w-full" onclick="event.stopPropagation()">
+        <div class="bg-white rounded-2xl overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-5 py-3 bg-[#2D5A27]">
+                <p class="font-black text-white text-sm uppercase tracking-wider" id="judulFoto">Foto Dokumentasi</p>
+                <button onclick="tutupFoto()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center font-bold transition">✕</button>
+            </div>
+            <div class="p-4 bg-gray-50 flex items-center justify-center min-h-[300px]">
+                <img id="imgFoto" src="" alt="Foto Dokumentasi"
+                     class="max-w-full max-h-[60vh] object-contain rounded-xl shadow-lg">
+            </div>
+            <div class="px-5 py-3 bg-white flex justify-end">
+                <a id="linkUnduhFoto" href="" download
+                   class="px-4 py-2 bg-[#2D5A27] text-white rounded-xl text-xs font-black uppercase tracking-wider hover:bg-[#1a3a18] transition flex items-center gap-2">
+                    <i class="fas fa-download"></i> Unduh Foto
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+/* Toggle area foto per kegiatan */
+function toggleFoto(areaId, show) {
+    const el = document.getElementById(areaId);
+    if (!el) return;
+    if (show) { el.classList.remove('hidden'); }
+    else { el.classList.add('hidden'); }
+}
+
+/* Update label nama file setelah pilih foto */
+function updateLabel(input, labelId) {
+    const lbl = document.getElementById(labelId);
+    if (!lbl) return;
+    if (input.files && input.files[0]) {
+        lbl.textContent = input.files[0].name;
+        lbl.classList.add('text-[#2D5A27]');
+    }
+}
+
+/* Lightbox foto */
+function bukaFoto(src, judul) {
+    document.getElementById('imgFoto').src = src;
+    document.getElementById('judulFoto').textContent = 'Foto: ' + judul;
+    document.getElementById('linkUnduhFoto').href = src;
+    const modal = document.getElementById('modalFoto');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+}
+function tutupFoto() {
+    const modal = document.getElementById('modalFoto');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupFoto(); });
+</script>
+
+<style>
+@media (max-width: 1024px) { .sticky { position: static !important; } }
+</style>
+{% endblock %}

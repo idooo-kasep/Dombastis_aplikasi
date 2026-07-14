@@ -1,0 +1,157 @@
+{% extends 'layout.html' %}
+{% block title %}Scoring Karyawan — Dombastis{% endblock %}
+{% block content %}
+<div class="space-y-5">
+
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 flex-wrap">
+    <div>
+      <h1 class="text-2xl font-black text-dombaGreen uppercase tracking-wide">🏆 Scoring Karyawan</h1>
+      <p class="text-xs text-gray-500 mt-0.5">Performa & penilaian karyawan berdasarkan laporan tugas harian</p>
+    </div>
+    <form method="GET" class="flex items-center gap-2">
+      <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Bulan:</label>
+      <select name="bulan" onchange="this.form.submit()"
+              class="border-2 border-gray-200 rounded-xl px-3 py-2 text-sm font-bold focus:border-dombaGreen focus:outline-none">
+        {% for b in bulan_list %}
+        <option value="{{ b }}" {{ 'selected' if b == bulan }}>{{ b }}</option>
+        {% endfor %}
+        <option value="{{ bulan }}" {{ 'selected' if bulan not in bulan_list }}>{{ bulan }}</option>
+      </select>
+    </form>
+  </div>
+
+  {% if scoring %}
+  <!-- Podium Top 3 -->
+  {% if scoring|length >= 1 %}
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    {% for s in scoring[:3] %}
+    <div class="bg-white rounded-2xl shadow-sm border {{ 'border-yellow-300 shadow-yellow-100' if loop.index == 1 else ('border-gray-200' if loop.index == 2 else 'border-orange-200') }} overflow-hidden">
+      <div class="px-4 py-4 text-center {{ 'bg-gradient-to-br from-yellow-50 to-amber-50' if loop.index == 1 else ('bg-gray-50' if loop.index == 2 else 'bg-orange-50') }}">
+        <div class="text-3xl mb-1">{{ '🥇' if loop.index == 1 else ('🥈' if loop.index == 2 else '🥉') }}</div>
+        <p class="font-black text-gray-800 text-sm uppercase">{{ s.username }}</p>
+        <div class="mt-2 flex items-center justify-center gap-1">
+          <span class="text-3xl font-black {{ 'text-yellow-600' if loop.index == 1 else ('text-gray-600' if loop.index == 2 else 'text-orange-600') }}">{{ s.grade }}</span>
+        </div>
+        <div class="mt-2 h-2 bg-gray-200 rounded-full overflow-hidden">
+          <div class="h-full rounded-full {{ 'bg-yellow-400' if loop.index == 1 else ('bg-gray-400' if loop.index == 2 else 'bg-orange-400') }}" style="width:{{ s.persen }}%"></div>
+        </div>
+        <p class="text-[10px] font-black text-gray-500 mt-1">{{ s.persen }}% completion</p>
+      </div>
+      <div class="px-4 py-3 grid grid-cols-2 gap-2 text-center text-xs">
+        <div class="bg-gray-50 rounded-xl py-1.5">
+          <p class="font-black text-gray-800">{{ s.total_hari }}</p>
+          <p class="text-[8px] text-gray-400">hari lapor</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl py-1.5">
+          <p class="font-black text-gray-800">{{ s.total_tugas }}</p>
+          <p class="text-[8px] text-gray-400">total tugas</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl py-1.5">
+          <p class="font-black text-gray-800">{{ s.shift_barat }}</p>
+          <p class="text-[8px] text-gray-400">shift barat</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl py-1.5">
+          <p class="font-black text-gray-800">{{ s.shift_timur }}</p>
+          <p class="text-[8px] text-gray-400">shift timur</p>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Tabel Lengkap -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+      <h3 class="font-black text-sm uppercase tracking-widest text-gray-700">
+        <i class="fas fa-table mr-2 text-dombaGreen"></i>Rekap Semua Karyawan — {{ bulan }}
+      </h3>
+      <span class="text-xs text-gray-400 font-bold">{{ scoring|length }} karyawan</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-[10px] font-black uppercase tracking-widest text-gray-500">
+          <tr>
+            <th class="px-4 py-3 text-center">#</th>
+            <th class="px-4 py-3 text-left">Karyawan</th>
+            <th class="px-4 py-3 text-center">Hari Lapor</th>
+            <th class="px-4 py-3 text-center">Total Tugas</th>
+            <th class="px-4 py-3 text-center">Cukur</th>
+            <th class="px-4 py-3 text-center">Completion</th>
+            <th class="px-4 py-3 text-center">Grade</th>
+            <th class="px-4 py-3 text-center">Last Laporan</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50">
+          {% for s in scoring %}
+          <tr class="hover:bg-gray-50/60">
+            <td class="px-4 py-3 text-center font-black text-gray-400">{{ loop.index }}</td>
+            <td class="px-4 py-3 font-black text-gray-800">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-dombaGreen/10 flex items-center justify-center text-dombaGreen font-black text-xs">{{ s.username[0]|upper }}</div>
+                {{ s.username }}
+              </div>
+            </td>
+            <td class="px-4 py-3 text-center font-bold text-gray-600">{{ s.total_hari }}</td>
+            <td class="px-4 py-3 text-center font-bold text-gray-600">{{ s.total_tugas }}</td>
+            <td class="px-4 py-3 text-center font-bold text-blue-600">{{ s.total_cukur }}</td>
+            <td class="px-4 py-3 text-center">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full {{ 'bg-green-400' if s.persen >= 75 else ('bg-amber-400' if s.persen >= 50 else 'bg-red-400') }}"
+                       style="width:{{ s.persen }}%"></div>
+                </div>
+                <span class="text-xs font-black text-gray-600 w-8">{{ s.persen }}%</span>
+              </div>
+            </td>
+            <td class="px-4 py-3 text-center">
+              <span class="text-lg font-black {{ 'text-yellow-500' if s.grade == 'A' else ('text-green-500' if s.grade == 'B' else ('text-amber-500' if s.grade == 'C' else 'text-red-500')) }}">
+                {{ s.grade }}
+              </span>
+            </td>
+            <td class="px-4 py-3 text-center text-xs text-gray-400">{{ s.last_laporan or '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Keterangan Grade -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+    <h3 class="font-black text-xs uppercase tracking-widest text-gray-500 mb-3">Keterangan Penilaian Grade</h3>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-yellow-50 rounded-xl p-3 text-center border border-yellow-100">
+        <p class="text-2xl font-black text-yellow-500">A</p>
+        <p class="text-[10px] font-black text-gray-600 mt-1">90% - 100%</p>
+        <p class="text-[9px] text-gray-400">Sangat Baik</p>
+      </div>
+      <div class="bg-green-50 rounded-xl p-3 text-center border border-green-100">
+        <p class="text-2xl font-black text-green-500">B</p>
+        <p class="text-[10px] font-black text-gray-600 mt-1">75% - 89%</p>
+        <p class="text-[9px] text-gray-400">Baik</p>
+      </div>
+      <div class="bg-amber-50 rounded-xl p-3 text-center border border-amber-100">
+        <p class="text-2xl font-black text-amber-500">C</p>
+        <p class="text-[10px] font-black text-gray-600 mt-1">60% - 74%</p>
+        <p class="text-[9px] text-gray-400">Cukup</p>
+      </div>
+      <div class="bg-red-50 rounded-xl p-3 text-center border border-red-100">
+        <p class="text-2xl font-black text-red-500">D</p>
+        <p class="text-[10px] font-black text-gray-600 mt-1">&lt; 60%</p>
+        <p class="text-[9px] text-gray-400">Perlu Perhatian</p>
+      </div>
+    </div>
+    <p class="text-[9px] text-gray-400 mt-3">* Completion = total checklist selesai dibagi max checklist (6 item/hari × hari lapor)</p>
+  </div>
+
+  {% else %}
+  <div class="bg-white rounded-2xl p-12 text-center border border-dashed border-gray-200">
+    <div class="text-5xl mb-3">👥</div>
+    <p class="font-black text-gray-400 uppercase text-sm">Belum ada data karyawan</p>
+    <p class="text-xs text-gray-400 mt-1">Tambahkan akun karyawan terlebih dahulu</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

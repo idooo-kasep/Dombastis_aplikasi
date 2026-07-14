@@ -1,0 +1,374 @@
+{% extends 'layout.html' %}
+{% block title %}Mutasi Populasi - Dombastis{% endblock %}
+
+{% block content %}
+<div class="space-y-6" data-aos="fade-up">
+
+  <!-- ── HEADER ── -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-black text-dombaGreen">📊 Mutasi Populasi Domba</h1>
+      <p class="text-sm text-gray-400 font-semibold mt-0.5">Catat keluar masuk ternak secara lengkap & terdokumentasi</p>
+    </div>
+    <div class="flex gap-2 flex-wrap">
+      {% if session.get('role') == 'admin' %}
+      <button onclick="openModal('modalMasuk')"
+              class="flex items-center gap-2 bg-dombaGreen hover:bg-dombaDark text-white font-black text-xs px-4 py-2.5 rounded-xl transition shadow">
+        <i class="fas fa-arrow-down"></i> Catat Masuk
+      </button>
+      <button onclick="openModal('modalKeluar')"
+              class="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-black text-xs px-4 py-2.5 rounded-xl transition shadow">
+        <i class="fas fa-arrow-up"></i> Catat Keluar
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ── STAT CARDS ── -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 hover-up">
+      <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Populasi Aktif</p>
+      <p class="text-3xl font-black text-dombaGreen mt-1">{{ total_aktif }}</p>
+      <p class="text-xs text-gray-400 mt-1">ekor di kandang</p>
+    </div>
+    <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 hover-up">
+      <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Masuk</p>
+      <p class="text-3xl font-black text-green-600 mt-1">{{ total_masuk }}</p>
+      <p class="text-xs text-gray-400 mt-1">log pembelian/kelahiran</p>
+    </div>
+    <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 hover-up">
+      <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Keluar</p>
+      <p class="text-3xl font-black text-red-500 mt-1">{{ total_keluar }}</p>
+      <p class="text-xs text-gray-400 mt-1">log kematian/penjualan</p>
+    </div>
+    <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 hover-up">
+      <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Net Mutasi</p>
+      <p class="text-3xl font-black {{ 'text-dombaGreen' if total_masuk >= total_keluar else 'text-red-500' }} mt-1">
+        {{ '+' if total_masuk >= total_keluar else '' }}{{ total_masuk - total_keluar }}
+      </p>
+      <p class="text-xs text-gray-400 mt-1">masuk dikurangi keluar</p>
+    </div>
+  </div>
+
+  <!-- ── CHART ── -->
+  {% if chart_labels %}
+  <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+    <h2 class="text-sm font-black text-dombaGreen uppercase tracking-widest mb-4">
+      <i class="fas fa-chart-bar mr-1"></i> Tren Mutasi 6 Bulan Terakhir
+    </h2>
+    <canvas id="chartMutasi" height="80"></canvas>
+  </div>
+  {% endif %}
+
+  <!-- ── TABEL LOG ── -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+      <h2 class="font-black text-dombaGreen text-sm uppercase tracking-widest">
+        <i class="fas fa-list-alt mr-1"></i> Riwayat Mutasi
+      </h2>
+      <span class="text-xs text-gray-400 font-semibold">{{ log_list|length }} log tercatat</span>
+    </div>
+
+    {% if log_list %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-dombaGreen/5 text-[10px] text-dombaGreen font-black uppercase tracking-widest">
+            <th class="px-4 py-3 text-left">Tipe</th>
+            <th class="px-4 py-3 text-left">Domba</th>
+            <th class="px-4 py-3 text-left">Alasan</th>
+            <th class="px-4 py-3 text-left">Tanggal</th>
+            <th class="px-4 py-3 text-left">Keterangan</th>
+            <th class="px-4 py-3 text-left">Foto</th>
+            {% if session.get('role') == 'admin' %}
+            <th class="px-4 py-3 text-center">Aksi</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50">
+          {% for log in log_list %}
+          <tr class="hover:bg-gray-50 transition">
+            <td class="px-4 py-3">
+              {% if log[1] == 'Masuk' %}
+              <span class="inline-flex items-center gap-1.5 bg-green-100 text-green-700 text-[10px] font-black px-2.5 py-1 rounded-lg">
+                <i class="fas fa-arrow-down text-[9px]"></i> MASUK
+              </span>
+              {% else %}
+              <span class="inline-flex items-center gap-1.5 bg-red-100 text-red-600 text-[10px] font-black px-2.5 py-1 rounded-lg">
+                <i class="fas fa-arrow-up text-[9px]"></i> KELUAR
+              </span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3">
+              <p class="font-bold text-gray-800 text-xs">{{ log[6] }}</p>
+              <p class="text-[10px] text-gray-400">
+                {{ log[7] }} · {{ log[8] }} kg
+                {% if log[9] and log[9] != '-' %} · {{ log[9] }}{% endif %}
+              </p>
+            </td>
+            <td class="px-4 py-3">
+              <span class="text-xs font-semibold text-gray-600">{{ log[2] }}</span>
+            </td>
+            <td class="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">{{ log[3] }}</td>
+            <td class="px-4 py-3 text-xs text-gray-500 max-w-[160px] truncate" title="{{ log[4] }}">
+              {{ log[4] or '-' }}
+            </td>
+            <td class="px-4 py-3">
+              {% if log[5] %}
+              <a href="/static/uploads/mutasi/{{ log[5] }}" target="_blank"
+                 class="text-dombaGreen hover:underline text-xs font-semibold">
+                <i class="fas fa-image mr-1"></i>Lihat
+              </a>
+              {% else %}
+              <span class="text-gray-300 text-xs">-</span>
+              {% endif %}
+            </td>
+            {% if session.get('role') == 'admin' %}
+            <td class="px-4 py-3 text-center">
+              <a href="/mutasi_hapus/{{ log[0] }}"
+                 onclick="return confirm('Hapus log mutasi ini?')"
+                 class="inline-flex items-center justify-center w-7 h-7 bg-red-50 hover:bg-red-500 text-red-400 hover:text-white rounded-lg transition">
+                <i class="fas fa-trash text-xs"></i>
+              </a>
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-16 text-gray-300">
+      <i class="fas fa-exchange-alt text-4xl mb-3"></i>
+      <p class="font-bold text-sm">Belum ada log mutasi</p>
+      <p class="text-xs mt-1">Mulai catat domba masuk atau keluar kandang</p>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     MODAL MUTASI MASUK
+════════════════════════════════════════════════════ -->
+<div id="modalMasuk" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100">
+      <div>
+        <h3 class="font-black text-dombaGreen text-base">🐑 Catat Domba Masuk</h3>
+        <p class="text-xs text-gray-400 mt-0.5">Pembelian, kelahiran, atau hibah</p>
+      </div>
+      <button onclick="closeModal('modalMasuk')"
+              class="w-9 h-9 rounded-xl bg-gray-100 hover:bg-red-100 hover:text-red-500 flex items-center justify-center transition">
+        <i class="fas fa-times text-sm"></i>
+      </button>
+    </div>
+    <form action="/mutasi_masuk" method="POST" enctype="multipart/form-data" class="px-6 py-5 space-y-4">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="col-span-2">
+          <label class="block text-xs font-black text-gray-600 mb-1.5 uppercase tracking-wide">Nama Domba *</label>
+          <input type="text" name="nama_domba" required placeholder="Nama / kode domba"
+                 class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-dombaGreen/30 focus:border-dombaGreen">
+        </div>
+        <div>
+          <label class="block text-xs font-black text-gray-600 mb-1.5 uppercase tracking-wide">Jenis Kelamin</label>
+          <select name="jenis_kelamin" class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-dombaGreen/30 focus:border-dombaGreen">
+            <option value="Jantan">Jantan</option>
+            <option value="Betina">Betina</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-black text-gray-600 mb-1.5 uppercase tracking-wide">Berat (kg)</label>
+          <input type="number" name="berat_kg" step="0.1" min="0" placeholder="0.0"
+                 class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-dombaGreen/30 focus:border-dombaGreen">
+        </div>
+        <div>
+          <label class="block text-xs font-black text-gray-600 mb-1.5 uppercase tracking-wide">Ear Tag ID</label>
+          <input type="text" name="ear_tag_id" placeholder="ET-001"
+                 class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-dombaGreen/30 focus:border-dombaGreen">
+        </div>
+        <div>
+          <label class="block text-xs font-black text-gray-600 mb-1.5 uppercase tracking-wide">Jenis Domba</label>
+          <input type="text" name="jenis_domba" placeholder="Dorper / Lokal / Merino"
+                 class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-dombaGreen/30 focus:border-dombaGreen">
+        </div>
+        <div>
+          <label class="block text-xs font-black text-gray-600 mb-1.5 uppercase tracking-wide">Lokasi Kandang</label>
+          <select name="lokasi_kandang" class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-dombaGreen/30 focus:border-dombaGreen">
+            <option value="Barat">Barat</option>
+            <option value="Timur">Timur</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-black text-gray-600 mb-1.5 uppercase tracking-wide">No. Kamar</label>
+          <input type="number" name="nomor_kamar" min="1" placeholder="1"
+                 class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-dombaGreen/30 focus:border-dombaGreen">
+        </div>
+        <div>
+          <label class="block text-xs font-black text-gray-600 mb-1.5 uppercase tracking-wide">Alasan Masuk</label>
+          <select name="alasan" class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-dombaGreen/30 focus:border-dombaGreen">
+            <option value="Pembelian">Pembelian</option>
+            <option value="Kelahiran">Kelahiran</option>
+            <option value="Hibah">Hibah</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-black text-gray-600 mb-1.5 uppercase tracking-wide">Tanggal</label>
+          <input type="date" name="tanggal" value="{{ now.strftime('%Y-%m-%d') }}"
+                 class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-dombaGreen/30 focus:border-dombaGreen">
+        </div>
+        <div class="col-span-2">
+          <label class="block text-xs font-black text-gray-600 mb-1.5 uppercase tracking-wide">Keterangan</label>
+          <textarea name="keterangan" rows="2" placeholder="Catatan tambahan..."
+                    class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-dombaGreen/30 focus:border-dombaGreen resize-none"></textarea>
+        </div>
+        <div class="col-span-2">
+          <label class="block text-xs font-black text-gray-600 mb-1.5 uppercase tracking-wide">Foto Bukti</label>
+          <input type="file" name="foto_bukti" accept="image/*"
+                 class="w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-dombaGreen/10 file:text-dombaGreen file:font-bold">
+        </div>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button type="button" onclick="closeModal('modalMasuk')"
+                class="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-500 font-bold text-sm hover:bg-gray-50 transition">
+          Batal
+        </button>
+        <button type="submit"
+                class="flex-1 py-2.5 rounded-xl bg-dombaGreen hover:bg-dombaDark text-white font-black text-sm transition shadow">
+          <i class="fas fa-check mr-1"></i> Simpan Masuk
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     MODAL MUTASI KELUAR
+════════════════════════════════════════════════════ -->
+<div id="modalKeluar" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100">
+      <div>
+        <h3 class="font-black text-red-600 text-base">⚠️ Catat Domba Keluar</h3>
+        <p class="text-xs text-gray-400 mt-0.5">Kematian, penjualan, atau dipinjamkan</p>
+      </div>
+      <button onclick="closeModal('modalKeluar')"
+              class="w-9 h-9 rounded-xl bg-gray-100 hover:bg-red-100 hover:text-red-500 flex items-center justify-center transition">
+        <i class="fas fa-times text-sm"></i>
+      </button>
+    </div>
+    <form action="/mutasi_keluar" method="POST" enctype="multipart/form-data" class="px-6 py-5 space-y-4">
+      <div>
+        <label class="block text-xs font-black text-gray-600 mb-1.5 uppercase tracking-wide">Pilih Domba *</label>
+        <select name="id_domba" required
+                class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400">
+          <option value="">-- Pilih domba --</option>
+          {% for d in domba_aktif %}
+          <option value="{{ d[0] }}">
+            {{ d[1] }} — {{ d[3] }} · {{ d[4] }} kg · Kandang {{ d[5] }}/{{ d[6] }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-black text-gray-600 mb-1.5 uppercase tracking-wide">Alasan Keluar</label>
+          <select name="alasan" class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400">
+            <option value="Kematian">Kematian</option>
+            <option value="Penjualan">Penjualan</option>
+            <option value="Dipinjam">Dipinjam</option>
+            <option value="Hibah">Hibah Keluar</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-black text-gray-600 mb-1.5 uppercase tracking-wide">Tanggal</label>
+          <input type="date" name="tanggal" value="{{ now.strftime('%Y-%m-%d') }}"
+                 class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400">
+        </div>
+        <div class="col-span-2">
+          <label class="block text-xs font-black text-gray-600 mb-1.5 uppercase tracking-wide">Keterangan</label>
+          <textarea name="keterangan" rows="2" placeholder="Penyebab kematian, nama pembeli, dll..."
+                    class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 resize-none"></textarea>
+        </div>
+        <div class="col-span-2">
+          <label class="block text-xs font-black text-gray-600 mb-1.5 uppercase tracking-wide">Foto Bukti</label>
+          <input type="file" name="foto_bukti" accept="image/*"
+                 class="w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-red-50 file:text-red-500 file:font-bold">
+        </div>
+      </div>
+      <div class="bg-red-50 border border-red-100 rounded-xl p-3 text-xs text-red-600 font-semibold">
+        ⚠️ Data domba akan dihapus dari daftar aktif dan dicatat di log mutasi.
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button type="button" onclick="closeModal('modalKeluar')"
+                class="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-500 font-bold text-sm hover:bg-gray-50 transition">
+          Batal
+        </button>
+        <button type="submit"
+                class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-sm transition shadow">
+          <i class="fas fa-check mr-1"></i> Simpan Keluar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Modal helpers
+function openModal(id) {
+    document.getElementById(id).classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+    document.getElementById(id).classList.add('hidden');
+    document.body.style.overflow = '';
+}
+// Tutup modal klik luar
+['modalMasuk','modalKeluar'].forEach(id => {
+    document.getElementById(id).addEventListener('click', function(e) {
+        if (e.target === this) closeModal(id);
+    });
+});
+
+// Chart
+{% if chart_labels %}
+const ctx = document.getElementById('chartMutasi').getContext('2d');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: {{ chart_labels | tojson }},
+        datasets: [
+            {
+                label: 'Masuk',
+                data: {{ data_masuk | tojson }},
+                backgroundColor: 'rgba(15,76,58,0.75)',
+                borderRadius: 8,
+            },
+            {
+                label: 'Keluar',
+                data: {{ data_keluar | tojson }},
+                backgroundColor: 'rgba(220,38,38,0.65)',
+                borderRadius: 8,
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { position: 'top', labels: { font: { weight: '700', size: 11 } } },
+        },
+        scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f0f0f0' } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}

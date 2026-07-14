@@ -1,0 +1,267 @@
+{% extends 'layout.html' %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h2 class="text-3xl font-black text-[#2D5A27] italic uppercase tracking-tighter">Manajemen Keuangan</h2>
+            <p class="text-gray-500 text-sm font-bold">Monitor transaksi dan sisa tagihan pelanggan.</p>
+        </div>
+        <button onclick="document.getElementById('modalKeuangan').classList.remove('hidden')"
+                class="bg-[#2D5A27] text-white font-bold px-6 py-3 rounded-2xl shadow-lg hover:bg-[#1a3a18] transition flex items-center gap-2">
+            <i class="fas fa-file-invoice-dollar"></i> Buat Invoice
+        </button>
+    </div>
+
+    <!-- Tabel Transaksi -->
+    <div class="bg-white rounded-[32px] shadow-sm border border-gray-100 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-gray-50 text-[10px] uppercase text-gray-400 font-bold border-b">
+                    <tr>
+                        <th class="px-6 py-4">Tgl / No Invoice</th>
+                        <th class="px-6 py-4">Pelanggan</th>
+                        <th class="px-6 py-4">Produk</th>
+                        <th class="px-6 py-4">Total Harga</th>
+                        <th class="px-6 py-4">Sisa Tagihan</th>
+                        <th class="px-6 py-4 text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="text-sm divide-y">
+                    {% for t in transaksi %}
+                    <tr class="hover:bg-gray-50 transition group">
+                        <td class="px-6 py-4">
+                            <span class="block text-[10px] text-gray-400 font-bold">{{ t[8] }}</span>
+                            <span class="font-black text-[#2D5A27]">{{ t[1] }}</span>
+                        </td>
+                        <td class="px-6 py-4 font-bold uppercase text-gray-700">{{ t[2] }}</td>
+                        <td class="px-6 py-4 text-gray-500 italic text-xs max-w-[200px] truncate">{{ t[3] }}</td>
+                        <td class="px-6 py-4 font-black text-gray-800">Rp {{ "{:,.0f}".format(t[5]) }}</td>
+                        <td class="px-6 py-4">
+                            {% if t[7] > 0 %}
+                            <div class="bg-red-50 text-red-600 px-3 py-1 rounded-full text-[10px] font-black inline-block border border-red-100">
+                                BELUM LUNAS: Rp {{ "{:,.0f}".format(t[7]) }}
+                            </div>
+                            {% else %}
+                            <div class="bg-green-50 text-green-600 px-3 py-1 rounded-full text-[10px] font-black inline-block border border-green-100">
+                                LUNAS
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex justify-center items-center gap-2">
+                                <a href="{{ url_for('cetak_invoice', id=t[0]) }}"
+                                   class="bg-blue-50 text-blue-600 p-2 px-3 rounded-xl hover:bg-blue-600 hover:text-white transition font-bold text-[10px] flex items-center gap-1 shadow-sm">
+                                    <i class="fas fa-print"></i> INV
+                                </a>
+                                <a href="{{ url_for('struk_invoice', id=t[0]) }}"
+                                   class="bg-orange-50 text-orange-600 p-2 px-3 rounded-xl hover:bg-orange-600 hover:text-white transition font-bold text-[10px] flex items-center gap-1 shadow-sm">
+                                    <i class="fas fa-receipt"></i> STRUK
+                                </a>
+                                <form action="{{ url_for('hapus_transaksi', id=t[0]) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus?')">
+                                    <button type="submit" class="bg-red-50 text-red-400 p-2 rounded-xl hover:bg-red-500 hover:text-white transition shadow-sm">
+                                        <i class="fas fa-trash-alt text-[10px]"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="px-6 py-12 text-center text-gray-400 font-bold uppercase text-xs tracking-widest">
+                            <i class="fas fa-folder-open block text-3xl mb-2 opacity-20"></i>
+                            Belum ada transaksi tercatat.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: Buat Invoice -->
+<div id="modalKeuangan" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white w-full max-w-2xl rounded-[30px] p-8 relative shadow-2xl overflow-y-auto max-h-[95vh]">
+
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-12 h-12 bg-[#2D5A27] rounded-2xl flex items-center justify-center shadow-lg">
+                <i class="fas fa-file-invoice-dollar text-yellow-400 text-lg"></i>
+            </div>
+            <div>
+                <h3 class="text-xl font-black text-[#2D5A27] uppercase italic leading-none">Input Transaksi Baru</h3>
+                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-0.5">Input per ekor — berat & harga bisa berbeda</p>
+            </div>
+        </div>
+
+        <form action="{{ url_for('tambah_transaksi') }}" method="POST" class="space-y-5" id="formInvoice">
+
+            <!-- No Invoice & Tanggal -->
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="text-[10px] font-black text-gray-400 uppercase ml-2">No Invoice</label>
+                    <input type="text" name="no_invoice" placeholder="INV-001"
+                           class="w-full p-4 bg-gray-50 rounded-xl border-0 ring-1 ring-gray-200 focus:ring-2 focus:ring-[#2D5A27] outline-none font-bold mt-1" required>
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-gray-400 uppercase ml-2">Tanggal</label>
+                    <input type="date" name="tanggal"
+                           class="w-full p-4 bg-gray-50 rounded-xl border-0 ring-1 ring-gray-200 focus:ring-2 focus:ring-[#2D5A27] outline-none font-bold mt-1" required>
+                </div>
+            </div>
+
+            <!-- Nama Pelanggan -->
+            <div>
+                <label class="text-[10px] font-black text-gray-400 uppercase ml-2">Nama Pelanggan</label>
+                <input type="text" name="pelanggan" placeholder="Masukkan nama pelanggan"
+                       class="w-full p-4 bg-gray-50 rounded-xl border-0 ring-1 ring-gray-200 focus:ring-2 focus:ring-[#2D5A27] outline-none font-bold mt-1" required>
+            </div>
+
+            <!-- Tabel Input Per Ekor -->
+            <div>
+                <label class="text-[10px] font-black text-gray-400 uppercase ml-2 mb-2 block">
+                    <i class="fas fa-list text-[#2D5A27]"></i> Detail Per Ekor Domba
+                </label>
+                <div class="rounded-2xl overflow-hidden border border-gray-200">
+                    <table class="w-full text-xs">
+                        <thead class="bg-[#2D5A27] text-white">
+                            <tr>
+                                <th class="px-3 py-3 text-left font-black uppercase tracking-wide">Nama / Jenis</th>
+                                <th class="px-3 py-3 text-center font-black uppercase tracking-wide">Berat (Kg)</th>
+                                <th class="px-3 py-3 text-center font-black uppercase tracking-wide">Harga (Rp)</th>
+                                <th class="px-3 py-3 text-center w-8"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelDomba" class="bg-white divide-y divide-gray-100">
+                            <tr class="baris-domba">
+                                <td class="px-2 py-2">
+                                    <input type="text" name="item_nama[]" placeholder="Contoh: Dorper Jantan"
+                                           class="w-full p-2 bg-gray-50 rounded-lg border border-gray-200 focus:ring-1 focus:ring-[#2D5A27] outline-none font-bold text-gray-700 text-xs" required>
+                                </td>
+                                <td class="px-2 py-2">
+                                    <input type="number" name="item_berat[]" placeholder="0.0" step="0.1" min="0"
+                                           class="w-full p-2 bg-gray-50 rounded-lg border border-gray-200 focus:ring-1 focus:ring-[#2D5A27] outline-none font-bold text-center text-gray-700 text-xs">
+                                </td>
+                                <td class="px-2 py-2">
+                                    <input type="number" name="item_harga[]" placeholder="0" min="0"
+                                           oninput="hitungTotal()"
+                                           class="w-full p-2 bg-gray-50 rounded-lg border border-gray-200 focus:ring-1 focus:ring-yellow-400 outline-none font-bold text-center text-[#2D5A27] text-xs" required>
+                                </td>
+                                <td class="px-2 py-2 text-center">
+                                    <button type="button" onclick="hapusBaris(this)"
+                                            class="w-6 h-6 bg-red-50 text-red-300 hover:bg-red-500 hover:text-white rounded-lg transition text-[10px] invisible">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Tombol Tambah Ekor -->
+                <button type="button" onclick="tambahBaris()"
+                        class="mt-2 w-full py-3 border-2 border-dashed border-[#2D5A27]/20 text-[#2D5A27]/60 rounded-xl text-[10px] font-black uppercase tracking-widest hover:border-[#2D5A27] hover:text-[#2D5A27] hover:bg-[#2D5A27]/5 transition flex items-center justify-center gap-2">
+                    <i class="fas fa-plus-circle"></i> + Tambah Ekor
+                </button>
+            </div>
+
+            <!-- Ringkasan -->
+            <div class="bg-[#2D5A27] rounded-2xl p-5 text-white">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-[10px] font-black text-white/60 uppercase tracking-widest">Total Ekor</span>
+                    <span id="totalEkor" class="font-black text-yellow-400">1 Ekor</span>
+                </div>
+                <div class="flex justify-between items-center border-t border-white/10 pt-3">
+                    <span class="text-[10px] font-black text-white/60 uppercase tracking-widest">Total Harga</span>
+                    <span id="totalHargaDisplay" class="font-black text-yellow-400 text-xl">Rp 0</span>
+                </div>
+                <!-- Hidden inputs -->
+                <input type="hidden" name="produk" id="inputProduk">
+                <input type="hidden" name="jumlah" id="inputJumlah" value="1">
+                <input type="hidden" name="total_harga" id="inputTotalHarga" value="0">
+            </div>
+
+            <!-- DP -->
+            <div>
+                <label class="text-[10px] font-black uppercase text-red-400 ml-2 italic">Uang Muka (DP) / Dibayar Saat Ini</label>
+                <input type="number" name="terbayar" placeholder="0" min="0"
+                       class="w-full p-4 bg-red-50/50 rounded-xl border-0 ring-1 ring-red-100 focus:ring-2 focus:ring-[#2D5A27] outline-none font-black text-[#2D5A27] mt-1" required>
+            </div>
+
+            <button type="submit" onclick="siapkanData()"
+                    class="w-full bg-[#2D5A27] text-white font-black py-5 rounded-2xl shadow-xl hover:bg-[#1a3a18] transition tracking-widest text-xs">
+                <i class="fas fa-check-circle mr-2"></i> SIMPAN & TERBITKAN INVOICE
+            </button>
+            <button type="button" onclick="document.getElementById('modalKeuangan').classList.add('hidden')"
+                    class="w-full text-gray-400 font-bold text-[10px] uppercase">BATAL</button>
+        </form>
+    </div>
+</div>
+
+<script>
+function tambahBaris() {
+    const tbody = document.getElementById('tabelDomba');
+    const tr = document.createElement('tr');
+    tr.className = 'baris-domba';
+    tr.innerHTML = `
+        <td class="px-2 py-2">
+            <input type="text" name="item_nama[]" placeholder="Contoh: Merino Betina"
+                   class="w-full p-2 bg-gray-50 rounded-lg border border-gray-200 focus:ring-1 focus:ring-[#2D5A27] outline-none font-bold text-gray-700 text-xs" required>
+        </td>
+        <td class="px-2 py-2">
+            <input type="number" name="item_berat[]" placeholder="0.0" step="0.1" min="0"
+                   class="w-full p-2 bg-gray-50 rounded-lg border border-gray-200 focus:ring-1 focus:ring-[#2D5A27] outline-none font-bold text-center text-gray-700 text-xs">
+        </td>
+        <td class="px-2 py-2">
+            <input type="number" name="item_harga[]" placeholder="0" min="0"
+                   oninput="hitungTotal()"
+                   class="w-full p-2 bg-gray-50 rounded-lg border border-gray-200 focus:ring-1 focus:ring-yellow-400 outline-none font-bold text-center text-[#2D5A27] text-xs" required>
+        </td>
+        <td class="px-2 py-2 text-center">
+            <button type="button" onclick="hapusBaris(this)"
+                    class="w-6 h-6 bg-red-50 text-red-300 hover:bg-red-500 hover:text-white rounded-lg transition text-[10px]">
+                <i class="fas fa-times"></i>
+            </button>
+        </td>
+    `;
+    tbody.appendChild(tr);
+    hitungTotal();
+}
+
+function hapusBaris(btn) {
+    const tbody = document.getElementById('tabelDomba');
+    if (tbody.querySelectorAll('tr').length > 1) {
+        btn.closest('tr').remove();
+        hitungTotal();
+    }
+}
+
+function hitungTotal() {
+    const hargaInputs = document.querySelectorAll('input[name="item_harga[]"]');
+    let total = 0;
+    hargaInputs.forEach(input => { total += parseFloat(input.value) || 0; });
+    const ekor = hargaInputs.length;
+
+    document.getElementById('totalEkor').textContent = ekor + ' Ekor';
+    document.getElementById('totalHargaDisplay').textContent = 'Rp ' + total.toLocaleString('id-ID');
+    document.getElementById('inputJumlah').value = ekor;
+    document.getElementById('inputTotalHarga').value = total;
+}
+
+function siapkanData() {
+    const namaInputs = document.querySelectorAll('input[name="item_nama[]"]');
+    const beratInputs = document.querySelectorAll('input[name="item_berat[]"]');
+    const hargaInputs = document.querySelectorAll('input[name="item_harga[]"]');
+    let list = [];
+    namaInputs.forEach((input, i) => {
+        const nama = input.value || '-';
+        const berat = beratInputs[i].value ? beratInputs[i].value + 'kg' : '-';
+        const harga = parseFloat(hargaInputs[i].value) || 0;
+        list.push(nama + ' (' + berat + ') Rp ' + harga.toLocaleString('id-ID'));
+    });
+    document.getElementById('inputProduk').value = list.join(' | ');
+    hitungTotal();
+}
+
+hitungTotal();
+</script>
+{% endblock %}

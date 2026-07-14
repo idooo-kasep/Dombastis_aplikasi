@@ -1,0 +1,565 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="space-y-4 md:space-y-5">
+
+  <!-- ══════════════════════════════════════════
+       SECTION A: STATISTIK BISNIS PETERNAK
+       ══════════════════════════════════════════ -->
+
+  <!-- Baris 1: 4 kartu bisnis utama -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+
+    <!-- Pendapatan Bulan Ini -->
+    <div class="bg-[#2D5A27] text-white rounded-2xl p-4 shadow-lg">
+      <div class="flex items-center justify-between mb-1">
+        <span class="text-[9px] font-black uppercase tracking-widest opacity-70">Pendapatan Bulan Ini</span>
+        <span class="text-xl">💰</span>
+      </div>
+      <p class="text-base md:text-lg font-black leading-tight">Rp {{ "{:,.0f}".format(pendapatan_bulan) }}</p>
+      <p class="text-[9px] opacity-60 mt-1">Total: Rp {{ "{:,.0f}".format(total_pendapatan) }}</p>
+    </div>
+
+    <!-- Laba Bersih -->
+    {% set laba_positif = laba_bersih >= 0 %}
+    <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+      <div class="flex items-center justify-between mb-1">
+        <span class="text-[9px] font-black uppercase tracking-widest text-gray-400">Laba Bersih</span>
+        <span class="text-xl">{{ '📈' if laba_positif else '📉' }}</span>
+      </div>
+      <p class="text-base md:text-lg font-black leading-tight {{ 'text-green-600' if laba_positif else 'text-red-500' }}">
+        Rp {{ "{:,.0f}".format(laba_bersih|abs) }}
+      </p>
+      <p class="text-[9px] text-gray-400 mt-1">{{ '🎉 Untung' if laba_positif else '⚠️ Rugi' }}</p>
+    </div>
+
+    <!-- Total Domba -->
+    <div data-aos="zoom-in" data-aos-delay="0"
+         class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-3 hover-up">
+      <div class="w-10 h-10 rounded-xl bg-dombaGreen/10 flex items-center justify-center text-dombaGreen flex-shrink-0">
+        <i class="fas fa-sheep text-lg"></i>
+      </div>
+      <div class="min-w-0">
+        <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest leading-tight">Total Populasi</p>
+        <h3 class="text-xl font-black text-dombaGreen leading-none mt-0.5">{{ total }} <span class="text-xs font-semibold text-gray-400">Ekor</span></h3>
+      </div>
+    </div>
+
+    <!-- Belum Lunas -->
+    <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+      <div class="flex items-center justify-between mb-1">
+        <span class="text-[9px] font-black uppercase tracking-widest text-gray-400">Piutang</span>
+        <span class="text-xl">⚠️</span>
+      </div>
+      <p class="text-2xl font-black {{ 'text-red-500' if belum_lunas > 0 else 'text-green-600' }}">{{ belum_lunas }}</p>
+      <p class="text-[9px] text-gray-400 mt-1">Transaksi belum lunas</p>
+    </div>
+  </div>
+
+  <!-- Baris 2: Laba Rugi + Grafik -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+    <!-- Laporan Laba Rugi Sederhana -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="bg-[#2D5A27] px-4 py-2.5 flex items-center gap-2">
+        <span class="text-yellow-400 text-sm">📊</span>
+        <h3 class="text-white font-black text-[10px] uppercase tracking-widest">Laba Rugi</h3>
+      </div>
+      <div class="p-4 space-y-3">
+        <!-- Pemasukan -->
+        <div class="bg-green-50 rounded-xl p-3 border border-green-100">
+          <p class="text-[9px] font-black uppercase text-green-600 mb-1.5">📥 Pemasukan</p>
+          <div class="flex justify-between text-xs mb-0.5">
+            <span class="text-gray-500">Penjualan</span>
+            <span class="font-bold">Rp {{ "{:,.0f}".format(total_pendapatan) }}</span>
+          </div>
+          <div class="flex justify-between text-xs">
+            <span class="text-gray-500">Kas Masuk</span>
+            <span class="font-bold">Rp {{ "{:,.0f}".format(kas_masuk) }}</span>
+          </div>
+          <div class="border-t border-green-200 mt-1.5 pt-1 flex justify-between text-xs">
+            <span class="font-black text-green-700">Total</span>
+            <span class="font-black text-green-700">Rp {{ "{:,.0f}".format(total_pendapatan + kas_masuk) }}</span>
+          </div>
+        </div>
+        <!-- Pengeluaran -->
+        <div class="bg-red-50 rounded-xl p-3 border border-red-100">
+          <p class="text-[9px] font-black uppercase text-red-500 mb-1.5">📤 Pengeluaran</p>
+          <div class="flex justify-between text-xs mb-0.5">
+            <span class="text-gray-500">Pembelian</span>
+            <span class="font-bold">Rp {{ "{:,.0f}".format(total_pembelian) }}</span>
+          </div>
+          <div class="flex justify-between text-xs">
+            <span class="text-gray-500">Operasional</span>
+            <span class="font-bold">Rp {{ "{:,.0f}".format(kas_keluar) }}</span>
+          </div>
+          <div class="border-t border-red-200 mt-1.5 pt-1 flex justify-between text-xs">
+            <span class="font-black text-red-600">Total</span>
+            <span class="font-black text-red-600">Rp {{ "{:,.0f}".format(total_pembelian + kas_keluar) }}</span>
+          </div>
+        </div>
+        <!-- Hasil -->
+        <div class="{{ 'bg-emerald-50 border-emerald-200' if laba_positif else 'bg-orange-50 border-orange-200' }} rounded-xl p-3 border text-center">
+          <p class="text-[9px] font-black uppercase {{ 'text-emerald-600' if laba_positif else 'text-orange-600' }} mb-1">
+            {{ '🎉 Laba Bersih' if laba_positif else '⚠️ Rugi Bersih' }}
+          </p>
+          <p class="text-lg font-black {{ 'text-emerald-600' if laba_positif else 'text-orange-600' }}">
+            Rp {{ "{:,.0f}".format(laba_bersih|abs) }}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grafik Penjualan 6 Bulan -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="text-lg">📈</span>
+        <h3 class="font-black text-[10px] uppercase tracking-widest text-gray-700">Grafik Penjualan 6 Bulan</h3>
+      </div>
+      <div style="height:180px"><canvas id="chartBisnisPenjualan"></canvas></div>
+    </div>
+
+    <!-- Grafik Stok + Pengingat Vaksin -->
+    <div class="space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="text-lg">🐑</span>
+          <h3 class="font-black text-[10px] uppercase tracking-widest text-gray-700">Mutasi Stok</h3>
+        </div>
+        <div style="height:120px"><canvas id="chartBisnisStok"></canvas></div>
+      </div>
+
+      <!-- Pengingat Vaksin compact -->
+      <div class="bg-amber-50 rounded-2xl border border-amber-200 p-3">
+        <p class="text-[9px] font-black uppercase tracking-widest text-amber-700 mb-2">💉 Pengingat Cek Medis</p>
+        {% if pengingat_vaksin %}
+        <div class="space-y-1.5">
+          {% for domba in pengingat_vaksin %}
+          <div class="flex items-center justify-between bg-white rounded-lg px-2.5 py-1.5 border border-amber-100">
+            <span class="text-[10px] font-bold text-gray-700 truncate">{{ domba[0] }}</span>
+            <span class="text-[9px] font-black px-1.5 py-0.5 rounded-full flex-shrink-0 ml-2
+              {{ 'bg-red-100 text-red-600' if (domba[3] and domba[3] > 60) else 'bg-yellow-100 text-yellow-700' }}">
+              {{ domba[3] ~ ' hr' if domba[3] else 'Belum pernah' }}
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+        <a href="{{ url_for('list_rekam_medis') }}" class="mt-2 block text-center text-[9px] font-black uppercase tracking-widest bg-amber-500 text-white py-1.5 rounded-lg hover:bg-amber-600 transition">
+          Lihat Semua →
+        </a>
+        {% else %}
+        <p class="text-center text-green-600 font-black text-xs">✅ Semua domba sudah cek!</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════════════════════════
+       SECTION B: KONTEN ASLI (INVENTARIS, SHORTCUT, dsb)
+       ══════════════════════════════════════════ -->
+
+    <!-- ── KARTU STATISTIK POPULASI ASLI ── -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <div data-aos="zoom-in" data-aos-delay="0"
+             class="bg-white p-4 md:p-5 rounded-2xl md:rounded-3xl shadow-sm border border-gray-100 flex items-center gap-3 md:gap-4 hover-up">
+            <div class="w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-dombaGreen/10 flex items-center justify-center text-dombaGreen flex-shrink-0">
+                <i class="fas fa-sheep text-lg md:text-xl"></i>
+            </div>
+            <div class="min-w-0">
+                <p class="text-[9px] md:text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-tight">Total Populasi</p>
+                <h3 class="text-xl md:text-2xl font-black text-dombaGreen leading-none mt-0.5">{{ total }} <span class="text-xs md:text-sm font-semibold text-gray-400">Ekor</span></h3>
+            </div>
+        </div>
+        <div data-aos="zoom-in" data-aos-delay="80"
+             class="bg-white p-4 md:p-5 rounded-2xl md:rounded-3xl shadow-sm border border-gray-100 flex items-center gap-3 md:gap-4 hover-up">
+            <div class="w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-dombaYellow/10 flex items-center justify-center text-yellow-600 flex-shrink-0">
+                <i class="fas fa-weight text-lg md:text-xl"></i>
+            </div>
+            <div class="min-w-0">
+                <p class="text-[9px] md:text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-tight">Avg. Berat</p>
+                <h3 class="text-xl md:text-2xl font-black text-dombaGreen leading-none mt-0.5">{{ rata_rata }} <span class="text-xs md:text-sm font-semibold text-gray-400">Kg</span></h3>
+            </div>
+        </div>
+        <div data-aos="zoom-in" data-aos-delay="160"
+             class="bg-white p-4 md:p-5 rounded-2xl md:rounded-3xl shadow-sm border border-gray-100 flex items-center gap-3 md:gap-4 hover-up">
+            <div class="w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-blue-50 flex items-center justify-center text-blue-500 flex-shrink-0">
+                <i class="fas fa-home text-lg md:text-xl"></i>
+            </div>
+            <div class="min-w-0">
+                <p class="text-[9px] md:text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-tight">Kandang Barat</p>
+                <h3 class="text-xl md:text-2xl font-black text-dombaGreen leading-none mt-0.5">{{ barat }} <span class="text-xs md:text-sm font-semibold text-gray-400">Ekor</span></h3>
+            </div>
+        </div>
+        <div data-aos="zoom-in" data-aos-delay="240"
+             class="bg-white p-4 md:p-5 rounded-2xl md:rounded-3xl shadow-sm border border-gray-100 flex items-center gap-3 md:gap-4 hover-up">
+            <div class="w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-green-50 flex items-center justify-center text-green-500 flex-shrink-0">
+                <i class="fas fa-home text-lg md:text-xl"></i>
+            </div>
+            <div class="min-w-0">
+                <p class="text-[9px] md:text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-tight">Kandang Timur</p>
+                <h3 class="text-xl md:text-2xl font-black text-dombaGreen leading-none mt-0.5">{{ timur }} <span class="text-xs md:text-sm font-semibold text-gray-400">Ekor</span></h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── SHORTCUT MENU ── -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
+        <a href="{{ url_for('list_keuangan_kas') }}"
+           class="p-3 md:p-4 bg-white border border-gray-100 rounded-xl md:rounded-2xl hover:border-dombaGreen hover:shadow-md transition text-center group hover-up">
+            <div class="text-xl md:text-2xl mb-1 group-hover:scale-110 transition-transform">💰</div>
+            <span class="text-[9px] md:text-[10px] font-black uppercase tracking-tighter text-gray-600">Keuangan</span>
+        </a>
+        <a href="{{ url_for('list_sop') }}"
+           class="p-3 md:p-4 bg-white border border-gray-100 rounded-xl md:rounded-2xl hover:border-blue-400 hover:shadow-md transition text-center group hover-up">
+            <div class="text-xl md:text-2xl mb-1 group-hover:scale-110 transition-transform">📋</div>
+            <span class="text-[9px] md:text-[10px] font-black uppercase tracking-tighter text-gray-600">Jadwal SOP</span>
+        </a>
+        <a href="{{ url_for('tugas') }}"
+           class="p-3 md:p-4 bg-white border border-gray-100 rounded-xl md:rounded-2xl hover:border-dombaYellow hover:shadow-md transition text-center group hover-up">
+            <div class="text-xl md:text-2xl mb-1 group-hover:scale-110 transition-transform">✅</div>
+            <span class="text-[9px] md:text-[10px] font-black uppercase tracking-tighter text-gray-600">Laporan Tugas</span>
+        </a>
+        {% if session.get('role') == 'admin' %}
+        <a href="{{ url_for('list_penjualan') }}"
+           class="p-3 md:p-4 bg-dombaGreen/5 border border-dombaGreen/20 rounded-xl md:rounded-2xl hover:bg-dombaGreen hover:shadow-md transition text-center group hover-up">
+            <div class="text-xl md:text-2xl mb-1 group-hover:scale-110 transition-transform">🐑</div>
+            <span class="text-[9px] md:text-[10px] font-black uppercase tracking-tighter text-dombaGreen group-hover:text-dombaYellow transition">Jual Domba</span>
+        </a>
+        {% else %}
+        <a href="{{ url_for('list_users') }}"
+           class="p-3 md:p-4 bg-white border border-gray-100 rounded-xl md:rounded-2xl hover:border-purple-400 hover:shadow-md transition text-center group hover-up">
+            <div class="text-xl md:text-2xl mb-1 group-hover:scale-110 transition-transform">👥</div>
+            <span class="text-[9px] md:text-[10px] font-black uppercase tracking-tighter text-gray-600">Karyawan</span>
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- ── SMART INSIGHT BANNER ── -->
+    <div data-aos="fade-up"
+         class="bg-gradient-to-r from-dombaGreen to-dombaDark rounded-2xl md:rounded-3xl p-5 md:p-8 text-white relative overflow-hidden shadow-xl">
+        <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div class="max-w-xl">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="bg-dombaYellow text-dombaGreen text-[9px] md:text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">AI Smart Insight</span>
+                    <span class="text-[10px] opacity-50">Status Kandang: Optimal</span>
+                </div>
+                <p class="text-sm md:text-base font-medium leading-relaxed opacity-90 italic">
+                    "Populasi saat ini: <strong>{{ total }} ekor</strong> — {{ barat }} di Kandang Barat, {{ timur }} di Kandang Timur.
+                    Pastikan sirkulasi udara di Kandang <strong>{{ 'Barat' if barat > timur else 'Timur' }}</strong> terjaga karena populasinya lebih padat."
+                </p>
+            </div>
+            <div class="hidden lg:flex opacity-20">
+                <i class="fas fa-robot text-7xl"></i>
+            </div>
+        </div>
+        <div class="absolute -top-10 -right-10 w-48 h-48 bg-white/5 rounded-full pointer-events-none"></div>
+        <div class="absolute -bottom-6 -left-6 w-32 h-32 bg-white/5 rounded-full pointer-events-none"></div>
+    </div>
+
+    <!-- ── TABEL INVENTARIS + CHART BERAT ── -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
+
+        <!-- Tabel Domba -->
+        <div data-aos="fade-right" class="lg:col-span-2 bg-white rounded-2xl md:rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="p-4 md:p-6 border-b border-gray-50 flex justify-between items-center">
+                <div>
+                    <h3 class="font-black text-dombaGreen text-base md:text-lg uppercase tracking-tight italic">Inventaris Ternak</h3>
+                    <p class="text-[9px] md:text-[10px] text-gray-400 font-bold">Daftar seluruh domba aktif</p>
+                </div>
+                {% if session.get('role') == 'admin' %}
+                <a href="{{ url_for('tambah_ternak') }}"
+                   class="btn-shine bg-dombaGreen text-dombaYellow text-[9px] md:text-[10px] font-black px-3 md:px-4 py-2 md:py-2.5 rounded-xl md:rounded-2xl hover:bg-dombaDark transition shadow-lg">
+                    <i class="fas fa-plus mr-1"></i> Tambah
+                </a>
+                {% endif %}
+            </div>
+
+            {% if domba_list %}
+            <!-- Desktop -->
+            <div class="hidden md:block overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead class="bg-gray-50 text-[10px] uppercase text-gray-400 font-black tracking-widest">
+                        <tr>
+                            <th class="px-6 py-4">Info Domba</th>
+                            <th class="px-4 py-4 text-center">Lokasi</th>
+                            <th class="px-4 py-4 text-center">Kamar</th>
+                            <th class="px-4 py-4">Berat</th>
+                            {% if session.get('role') == 'admin' %}
+                            <th class="px-4 py-4 text-center">Aksi</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-50 text-sm">
+                        {% for d in domba_list %}
+                        <tr class="hover:bg-gray-50/60 transition cursor-pointer" onclick="window.location='/domba/{{ d[0] }}'">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-3">
+                                    <span class="bg-gray-100 text-gray-500 px-2 py-0.5 rounded text-[9px] font-mono font-bold">#{{ d[4] }}</span>
+                                    <div>
+                                        <p class="font-black text-dombaGreen uppercase text-xs">{{ d[1] }}</p>
+                                        <p class="text-[10px] text-gray-400 font-bold">{{ d[5] }} · {{ d[2] }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-4 py-4 text-center">
+                                <span class="px-2.5 py-1 rounded-full text-[9px] font-black uppercase {{ 'bg-yellow-100 text-yellow-700' if d[6]=='Barat' else 'bg-blue-100 text-blue-700' }}">{{ d[6] }}</span>
+                            </td>
+                            <td class="px-4 py-4 text-center">
+                                <span class="px-2.5 py-1 bg-gray-50 border border-gray-200 rounded-lg text-xs font-black text-dombaGreen">{{ d[7] }}</span>
+                            </td>
+                            <td class="px-4 py-4 font-black text-dombaGreen italic">{{ d[3] }} <span class="text-[10px] font-normal text-gray-400">Kg</span></td>
+                            {% if session.get('role') == 'admin' %}
+                            <td class="px-4 py-4" onclick="event.stopPropagation()">
+                                <div class="flex items-center justify-center gap-1.5">
+                                    <a href="{{ url_for('edit', id=d[0]) }}" class="w-8 h-8 rounded-xl bg-gray-50 text-gray-400 hover:bg-dombaYellow hover:text-dombaGreen flex items-center justify-center transition"><i class="fas fa-edit text-xs"></i></a>
+                                    <a href="{{ url_for('hapus', id=d[0]) }}" onclick="return confirm('Hapus domba ini?')" class="w-8 h-8 rounded-xl bg-red-50 text-red-400 hover:bg-red-500 hover:text-white flex items-center justify-center transition"><i class="fas fa-trash-alt text-xs"></i></a>
+                                </div>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Mobile: kartu per domba -->
+            <div class="md:hidden divide-y divide-gray-50">
+                {% for d in domba_list %}
+                <div class="p-4 hover:bg-gray-50/60 transition active:bg-gray-100" onclick="window.location='/domba/{{ d[0] }}'">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-start gap-3 flex-1 min-w-0">
+                            <div class="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 {{ 'bg-yellow-100' if d[6]=='Barat' else 'bg-blue-100' }}">
+                                <i class="fas fa-sheep text-lg {{ 'text-yellow-600' if d[6]=='Barat' else 'text-blue-600' }}"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <p class="font-black text-dombaGreen uppercase text-sm leading-tight">{{ d[1] }}</p>
+                                    <span class="bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded text-[8px] font-mono font-bold">#{{ d[4] }}</span>
+                                </div>
+                                <p class="text-[10px] text-gray-400 font-bold mt-0.5">{{ d[5] }} · {{ d[2] }}</p>
+                                <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded-full text-[8px] font-black uppercase {{ 'bg-yellow-100 text-yellow-700' if d[6]=='Barat' else 'bg-blue-100 text-blue-700' }}">{{ d[6] }}</span>
+                                    <span class="px-2 py-0.5 bg-gray-50 border border-gray-200 rounded-lg text-[8px] font-black text-dombaGreen">Kamar {{ d[7] }}</span>
+                                    <span class="px-2 py-0.5 bg-dombaGreen/10 rounded-lg text-[8px] font-black text-dombaGreen italic">{{ d[3] }} Kg</span>
+                                </div>
+                            </div>
+                        </div>
+                        {% if session.get('role') == 'admin' %}
+                        <div class="flex flex-col gap-1.5 flex-shrink-0" onclick="event.stopPropagation()">
+                            <a href="{{ url_for('edit', id=d[0]) }}" class="w-9 h-9 rounded-xl bg-gray-50 border border-gray-200 text-gray-400 hover:bg-dombaYellow hover:text-dombaGreen flex items-center justify-center transition"><i class="fas fa-edit text-xs"></i></a>
+                            <a href="{{ url_for('hapus', id=d[0]) }}" onclick="return confirm('Hapus domba {{ d[1] }}?')" class="w-9 h-9 rounded-xl bg-red-50 border border-red-100 text-red-400 hover:bg-red-500 hover:text-white flex items-center justify-center transition"><i class="fas fa-trash-alt text-xs"></i></a>
+                        </div>
+                        {% else %}
+                        <i class="fas fa-chevron-right text-gray-200 text-sm mt-3 flex-shrink-0"></i>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% else %}
+            <div class="text-center py-12 md:py-16 text-gray-300 px-6">
+                <i class="fas fa-sheep text-4xl md:text-5xl mb-3"></i>
+                <p class="font-black uppercase text-sm">Belum ada data domba</p>
+                {% if session.get('role') == 'admin' %}
+                <a href="{{ url_for('tambah_ternak') }}" class="mt-4 inline-block px-5 py-2.5 bg-dombaGreen text-dombaYellow font-black text-xs uppercase rounded-2xl">+ Tambah Domba Pertama</a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Chart Berat + Gender -->
+        <div data-aos="fade-left" class="bg-white p-5 md:p-6 rounded-2xl md:rounded-3xl shadow-sm border border-gray-100 flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-black text-gray-700 text-sm uppercase tracking-widest">Growth Chart</h3>
+                <i class="fas fa-chart-line text-dombaYellow"></i>
+            </div>
+            <div class="relative flex-1" style="min-height: 180px;">
+                <canvas id="chartBerat"></canvas>
+            </div>
+            <div class="mt-4 p-3 md:p-4 bg-gray-50 rounded-xl md:rounded-2xl border border-dashed border-gray-200">
+                <p class="text-[9px] md:text-[10px] font-black text-gray-400 uppercase tracking-widest text-center mb-2">Distribusi Gender</p>
+                <div class="flex justify-around items-center">
+                    <div class="text-center">
+                        <span class="block text-2xl font-black text-blue-500">{{ jantan }}</span>
+                        <span class="text-[9px] font-bold text-gray-400 uppercase">♂ Jantan</span>
+                    </div>
+                    <div class="h-10 w-px bg-gray-200"></div>
+                    <div class="text-center">
+                        <span class="block text-2xl font-black text-pink-500">{{ betina }}</span>
+                        <span class="text-[9px] font-bold text-gray-400 uppercase">♀ Betina</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── MUTASI POPULASI + INVENTARIS PAKAN ── -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
+
+        <!-- Mutasi Terbaru -->
+        <div data-aos="fade-up" class="bg-white rounded-2xl md:rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="p-4 md:p-5 border-b border-gray-50 flex justify-between items-center">
+                <div>
+                    <h3 class="font-black text-dombaGreen text-sm md:text-base uppercase tracking-tight italic">
+                        <i class="fas fa-exchange-alt mr-1.5 text-dombaYellow"></i> Mutasi Populasi
+                    </h3>
+                    <p class="text-[9px] md:text-[10px] text-gray-400 font-bold">5 pergerakan domba terakhir</p>
+                </div>
+                <a href="{{ url_for('mutasi_populasi') }}" class="text-[9px] font-black text-dombaGreen uppercase border border-dombaGreen/30 px-3 py-1.5 rounded-xl hover:bg-dombaGreen hover:text-dombaYellow transition">Lihat Semua →</a>
+            </div>
+            {% if mutasi_terbaru %}
+            <div class="divide-y divide-gray-50">
+                {% for m in mutasi_terbaru %}
+                <div class="flex items-center gap-3 px-4 md:px-5 py-3 hover:bg-gray-50/60 transition">
+                    <div class="flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center {{ 'bg-green-100 text-green-600' if m[0]=='Masuk' else 'bg-red-100 text-red-500' }}">
+                        <i class="fas {{ 'fa-arrow-down' if m[0]=='Masuk' else 'fa-arrow-up' }} text-xs"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-black text-gray-700 truncate">{{ m[3] }}</p>
+                        <p class="text-[10px] text-gray-400 font-medium">{{ m[1] }}</p>
+                    </div>
+                    <div class="text-right flex-shrink-0">
+                        <span class="block text-[9px] font-black px-2 py-0.5 rounded-full {{ 'bg-green-100 text-green-700' if m[0]=='Masuk' else 'bg-red-100 text-red-600' }}">{{ m[0] }}</span>
+                        <span class="block text-[9px] text-gray-400 font-medium mt-0.5">{{ m[2] }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-10 text-gray-300">
+                <i class="fas fa-exchange-alt text-3xl mb-2"></i>
+                <p class="text-xs font-black uppercase">Belum ada data mutasi</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Inventaris Pakan -->
+        <div data-aos="fade-up" data-aos-delay="80" class="bg-white rounded-2xl md:rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="p-4 md:p-5 border-b border-gray-50 flex justify-between items-center">
+                <div>
+                    <h3 class="font-black text-dombaGreen text-sm md:text-base uppercase tracking-tight italic">
+                        <i class="fas fa-box-open mr-1.5 text-dombaYellow"></i> Inventaris Pakan
+                    </h3>
+                    <p class="text-[9px] md:text-[10px] text-gray-400 font-bold">5 transaksi stok terakhir</p>
+                </div>
+                <a href="{{ url_for('inventaris') }}" class="text-[9px] font-black text-dombaGreen uppercase border border-dombaGreen/30 px-3 py-1.5 rounded-xl hover:bg-dombaGreen hover:text-dombaYellow transition">Lihat Semua →</a>
+            </div>
+            {% if pakan_terbaru %}
+            <div class="divide-y divide-gray-50">
+                {% for p in pakan_terbaru %}
+                <div class="flex items-center gap-3 px-4 md:px-5 py-3 hover:bg-gray-50/60 transition">
+                    <div class="flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center {{ 'bg-blue-100 text-blue-600' if p[1]=='Masuk' else 'bg-orange-100 text-orange-500' }}">
+                        <i class="fas {{ 'fa-plus' if p[1]=='Masuk' else 'fa-minus' }} text-xs"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-black text-gray-700 truncate">{{ p[0] }}</p>
+                        <p class="text-[10px] text-gray-400 font-medium">{{ p[3] }}</p>
+                    </div>
+                    <div class="text-right flex-shrink-0">
+                        <span class="block text-[9px] font-black px-2 py-0.5 rounded-full {{ 'bg-blue-100 text-blue-700' if p[1]=='Masuk' else 'bg-orange-100 text-orange-600' }}">{{ p[1] }}</span>
+                        <span class="block text-xs font-black text-dombaGreen mt-0.5">{{ p[2] }} kg</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-10 text-gray-300">
+                <i class="fas fa-box-open text-3xl mb-2"></i>
+                <p class="text-xs font-black uppercase">Belum ada data stok pakan</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+  <div class="h-4 lg:hidden"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  // ── Growth Chart (berat domba) ──
+  const ctx = document.getElementById('chartBerat').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: {{ chart_labels|safe }},
+      datasets: [{
+        label: 'Berat (Kg)',
+        data: {{ chart_data|safe }},
+        borderColor: '#0f4c3a',
+        backgroundColor: 'rgba(15,76,58,0.06)',
+        borderWidth: 3,
+        pointBackgroundColor: '#ffc107',
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        fill: true,
+        tension: 0.4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10, weight: 'bold' }, color: '#9ca3af' } },
+        y: { beginAtZero: false, ticks: { color: '#9ca3af', font: { size: 10 } }, grid: { color: '#f3f4f6', borderDash: [4,4] } }
+      }
+    }
+  });
+
+  // ── Grafik Penjualan Bisnis ──
+  const ctxJual = document.getElementById('chartBisnisPenjualan').getContext('2d');
+  new Chart(ctxJual, {
+    type: 'bar',
+    data: {
+      labels: {{ grafik_labels | tojson }},
+      datasets: [{
+        label: 'Pendapatan',
+        data: {{ grafik_penjualan | tojson }},
+        backgroundColor: 'rgba(45,90,39,0.75)',
+        borderColor: '#2D5A27',
+        borderWidth: 1.5,
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { font: { size: 9 }, callback: v => 'Rp'+(v/1000000).toFixed(1)+'jt' }, grid: { color: '#f1f5f9' } },
+        x: { ticks: { font: { size: 9 } }, grid: { display: false } }
+      }
+    }
+  });
+
+  // ── Grafik Stok Mutasi ──
+  const ctxStok = document.getElementById('chartBisnisStok').getContext('2d');
+  new Chart(ctxStok, {
+    type: 'line',
+    data: {
+      labels: {{ stok_labels | tojson }},
+      datasets: [{
+        label: 'Mutasi',
+        data: {{ stok_data | tojson }},
+        borderColor: '#fbbf24',
+        backgroundColor: 'rgba(251,191,36,0.12)',
+        borderWidth: 2.5,
+        pointRadius: 4,
+        pointBackgroundColor: '#fbbf24',
+        fill: true,
+        tension: 0.4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { font: { size: 9 }, stepSize: 1 }, grid: { color: '#f1f5f9' } },
+        x: { ticks: { font: { size: 9 } }, grid: { display: false } }
+      }
+    }
+  });
+</script>
+{% endblock %}

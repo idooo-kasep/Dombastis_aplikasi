@@ -1,0 +1,143 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-3 md:px-6 py-5">
+
+  <!-- HEADER -->
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-5 gap-3">
+    <div>
+      <h1 class="text-2xl md:text-4xl font-black text-[#2D5A27] uppercase italic tracking-tighter leading-none">Jadwal & SOP</h1>
+      <p class="text-gray-400 text-xs font-medium mt-1">Standar Operasional Prosedur & Rutinitas Kandang</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <div class="bg-white px-3 py-2 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-2">
+        <i class="fas fa-calendar-check text-yellow-500 text-sm"></i>
+        <span class="text-[9px] font-black text-[#2D5A27] uppercase tracking-widest whitespace-nowrap">Shift Pagi & Sore Aktif</span>
+      </div>
+      {% if session['role'] == 'admin' %}
+      <a href="{{ url_for('tambah_sop') }}"
+         class="bg-[#2D5A27] text-white px-4 py-2 rounded-2xl text-[9px] font-black uppercase
+                tracking-widest hover:bg-[#1a3a18] transition shadow-lg flex items-center gap-1.5">
+        <i class="fas fa-plus"></i> Tambah Jadwal
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- LAYOUT: stack di mobile, 12-col grid di desktop -->
+  <div class="flex flex-col lg:grid lg:grid-cols-12 gap-4">
+
+    <!-- ── SIDEBAR: Timeline + Tips ── -->
+    <div class="lg:col-span-4 space-y-4">
+
+      <!-- Timeline Harian -->
+      <div class="bg-white p-5 rounded-3xl shadow-sm border border-gray-100">
+        <h3 class="font-black text-[#2D5A27] text-xs uppercase tracking-widest mb-5 flex items-center gap-2">
+          <i class="fas fa-clock text-yellow-500"></i> Timeline Harian
+        </h3>
+        <div class="relative border-l-2 border-dashed border-gray-100 ml-3 space-y-5">
+          <div class="relative pl-6">
+            <div class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-yellow-400 border-4 border-white shadow-sm"></div>
+            <p class="text-[9px] font-black text-yellow-500 uppercase tracking-widest mb-0.5">07:30 - 09:00</p>
+            <h4 class="font-black text-[#2D5A27] text-xs uppercase">Pemberian Pakan Pagi</h4>
+          </div>
+          <div class="relative pl-6">
+            <div class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-[#2D5A27] border-4 border-white shadow-sm"></div>
+            <p class="text-[9px] font-black text-gray-300 uppercase tracking-widest mb-0.5">09:00 - 11:00</p>
+            <h4 class="font-black text-[#2D5A27] text-xs uppercase">Sanitasi & Monitoring</h4>
+          </div>
+          <div class="relative pl-6">
+            <div class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-gray-200 border-4 border-white shadow-sm"></div>
+            <p class="text-[9px] font-black text-gray-300 uppercase tracking-widest mb-0.5">15:30 - 17:00</p>
+            <h4 class="font-black text-[#2D5A27] text-xs uppercase">Pemberian Pakan Sore</h4>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tips Kandang -->
+      <div class="bg-[#2D5A27] p-5 rounded-3xl text-white shadow-xl relative overflow-hidden">
+        <i class="fas fa-lightbulb text-yellow-400 text-2xl mb-3 relative z-10 block"></i>
+        <h4 class="font-black uppercase italic tracking-tighter text-base leading-tight relative z-10">Kebersihan adalah Kunci</h4>
+        <p class="text-white/60 text-xs mt-2 leading-relaxed relative z-10">
+          Pastikan tandon air dibersihkan setiap minggu untuk mencegah bakteri.
+        </p>
+        <div class="absolute top-0 right-0 w-20 h-20 bg-white/5 rounded-full -mr-8 -mt-8"></div>
+      </div>
+    </div>
+
+    <!-- ── KONTEN KANAN: Instruksi + Protokol ── -->
+    <div class="lg:col-span-8 space-y-4">
+
+      <h3 class="font-black text-[#2D5A27] text-xs uppercase tracking-widest flex items-center gap-2">
+        <i class="fas fa-book-open text-yellow-500"></i> Instruksi Kerja Dinamis (Dari Database)
+      </h3>
+
+      <!-- Grid SOP: 1 kolom mobile → 2 kolom tablet+ -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {% for s in sops %}
+        <div class="bg-white p-4 rounded-2xl border border-gray-100 hover:shadow-lg transition-all duration-300 group">
+          <div class="flex justify-between items-start mb-3">
+            <div class="w-10 h-10 rounded-xl bg-green-50 text-[#2D5A27] flex items-center justify-center
+                        group-hover:bg-[#2D5A27] group-hover:text-white transition duration-300 flex-shrink-0">
+              <i class="fas fa-clipboard-list"></i>
+            </div>
+            <span class="text-[9px] font-black bg-yellow-100 text-yellow-700 px-2 py-1
+                         rounded-full uppercase italic ml-2 text-center leading-tight max-w-[80px]">
+              {{ s[2] }}
+            </span>
+          </div>
+          <h4 class="font-black text-[#2D5A27] uppercase text-sm tracking-tight mb-0.5">{{ s[1] }}</h4>
+          <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-3 italic">PJ: {{ s[4] }}</p>
+          <div class="bg-gray-50 rounded-xl p-3 mb-3">
+            <p class="text-[10px] text-gray-500 leading-relaxed">
+              <span class="font-bold text-[#2D5A27]">Takaran:</span> {{ s[3] or '-' }}<br>
+              <span class="font-bold text-[#2D5A27]">Detail:</span> {{ s[5] or '-' }}
+            </p>
+          </div>
+          {% if session['role'] == 'admin' %}
+          <div class="flex gap-3">
+            <a href="{{ url_for('edit_sop', id=s[0]) }}"
+               class="text-[9px] font-black text-blue-400 uppercase hover:text-blue-600 transition">
+              ✏️ Edit
+            </a>
+            <span class="text-gray-200">|</span>
+            <a href="{{ url_for('hapus_sop', id=s[0]) }}"
+               onclick="return confirm('Hapus jadwal ini?')"
+               class="text-[9px] font-black text-red-400 uppercase hover:text-red-600 transition">
+              🗑️ Hapus
+            </a>
+          </div>
+          {% endif %}
+        </div>
+        {% else %}
+        <div class="col-span-1 sm:col-span-2 p-10 bg-white rounded-2xl border-2 border-dashed border-gray-100 text-center">
+          <i class="fas fa-folder-open text-gray-200 text-4xl mb-3 block"></i>
+          <p class="text-gray-400 italic text-sm">Belum ada instruksi. Klik "Tambah Jadwal" untuk mengisi.</p>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Protokol Tetap -->
+      <h3 class="font-black text-[#2D5A27] text-xs uppercase tracking-widest pt-2 flex items-center gap-2">
+        <i class="fas fa-shield-alt text-yellow-500"></i> Protokol Tetap Kandang
+      </h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-6">
+        <div class="bg-white p-4 rounded-2xl border border-gray-100 hover:shadow-md transition-all">
+          <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
+            <i class="fas fa-spray-can text-sm"></i>
+          </div>
+          <h4 class="font-black text-[#2D5A27] uppercase text-xs mb-1.5">Sanitasi Mingguan</h4>
+          <p class="text-[10px] text-gray-400 leading-relaxed">• Semprot disinfektan 2x seminggu secara merata.</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-gray-100 hover:shadow-md transition-all">
+          <div class="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center mb-3">
+            <i class="fas fa-stethoscope text-sm"></i>
+          </div>
+          <h4 class="font-black text-[#2D5A27] uppercase text-xs mb-1.5">Pengecekan Medis</h4>
+          <p class="text-[10px] text-gray-400 leading-relaxed">• Cek mata dan kuku domba setiap pagi saat pemberian pakan.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

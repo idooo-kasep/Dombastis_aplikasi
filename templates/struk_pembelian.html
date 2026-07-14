@@ -1,0 +1,432 @@
+{% extends 'layout.html' %}
+{% block title %}Nota Pembelian {{ transaksi[1] }} — Dombastis{% endblock %}
+
+{% block content %}
+{#
+  Index: [0]=id [1]=no_nota [2]=nama_penjual [3]=keterangan_domba
+         [4]=jumlah [5]=total_harga [6]=terbayar [7]=sisa_hutang
+         [8]=tanggal [9]=no_hp [10]=catatan [11]=harga_per_ekor
+#}
+
+{# ── PARSE ITEMS ── #}
+{% set ket_raw   = transaksi[3]|string if transaksi[3] else '' %}
+{% set raw_items = ket_raw.split(' | ') if ' | ' in ket_raw else ([ket_raw] if ket_raw else []) %}
+{% set ns = namespace(gt=0.0, gb=0.0, parsed=[]) %}
+{% for raw in raw_items %}
+  {% set item = raw.strip() %}
+  {% if item %}
+    {% if '(' in item and 'x Rp' in item %}
+      {% set bi  = item.rfind('(') %}
+      {% set ins = item[bi+1:-1] if item.endswith(')') else item[bi+1:] %}
+      {% set sp  = ins.split('x Rp') %}
+      {% if sp|length == 2 %}
+        {% set bv = sp[0].strip()|float %}
+        {% set hv = sp[1].strip().replace(' ','')|float %}
+        {% set sv = bv * hv %}
+        {% set kd = item[:bi].strip() %}
+      {% else %}
+        {% set bv = transaksi[4]|float %}{% set hv = (transaksi[11] or 0)|float %}
+        {% set sv = (transaksi[5] or 0)|float %}{% set kd = item %}
+      {% endif %}
+    {% else %}
+      {% set bv = transaksi[4]|float %}{% set hv = (transaksi[11] or 0)|float %}
+      {% set sv = (transaksi[5] or 0)|float %}{% set kd = item %}
+    {% endif %}
+    {% set ns.gt = ns.gt + sv %}{% set ns.gb = ns.gb + bv %}
+    {% set _ = ns.parsed.append({'ket':kd,'bobot':bv,'harga':hv,'sub':sv}) %}
+  {% endif %}
+{% endfor %}
+{% if not ns.parsed %}
+  {% set _ = ns.parsed.append({'ket':(transaksi[3] or '-')|string,'bobot':transaksi[4]|float,'harga':(transaksi[11] or 0)|float,'sub':(transaksi[5] or 0)|float}) %}
+  {% set ns.gt = (transaksi[5] or 0)|float %}{% set ns.gb = (transaksi[4] or 0)|float %}
+{% endif %}
+
+<style>
+:root{--dg:#2D5A27;--dg2:#0f4c3a;--dy:#ffc107;--dlg:#edfaed;--dbg:#f0faf4;}
+.inv-page{font-family:'Plus Jakarta Sans',sans-serif;}
+.wm-box{position:relative;overflow:hidden;}
+.wm-img{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:72%;max-width:580px;
+  opacity:0.09;filter:grayscale(15%);
+  pointer-events:none;z-index:0;user-select:none;
+}
+.wm-content{position:relative;z-index:1;}
+@media print{
+  aside,header,.no-print,.fixed.bottom-0,#overlay,[id*="modal"],.fixed.inset-0{display:none!important;}
+  body{background:white!important;}
+  main{overflow:visible!important;height:auto!important;}
+  .flex-1{overflow:visible!important;padding:0!important;}
+  .inv-page{max-width:100%!important;padding:20px!important;box-shadow:none!important;border:none!important;}
+  .cetak-lbl{display:flex!important;}
+  .page-break{page-break-after:always;}
+  .cut-print{display:flex!important;}
+  .wm-img{opacity:0.08!important;}
+  .inv-hdr{background-color:var(--dg)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .inv-ybar{background-color:var(--dy)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .inv-thead{background-color:var(--dg)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .inv-tfoot{background-color:var(--dlg)!important;-webkit-print-color-adjust:exact;}
+  .row-alt{background-color:#f7fdf7!important;-webkit-print-color-adjust:exact;}
+  .ibox{background-color:var(--dbg)!important;border-color:#a7f3d0!important;-webkit-print-color-adjust:exact;}
+  .b-lunas{background-color:#dcfce7!important;border-color:#4ade80!important;-webkit-print-color-adjust:exact;}
+  .b-sisa{background-color:#fef2f2!important;border-color:#fca5a5!important;-webkit-print-color-adjust:exact;}
+}
+.cetak-lbl{display:none;}
+.cut-print{display:none;}
+</style>
+
+{# TOMBOL AKSI #}
+<div class="no-print max-w-5xl mx-auto mb-5 flex flex-wrap items-center justify-between gap-3 px-2">
+  <a href="{{ url_for('list_pembelian') }}"
+     class="flex items-center gap-2 text-xs font-black text-gray-400 uppercase tracking-widest hover:text-[#2D5A27] transition-all">
+    <i class="fas fa-arrow-left"></i> Kembali
+  </a>
+  <div class="flex flex-wrap gap-2">
+    <a href="{{ url_for('cetak_nota_pdf', id=transaksi[0]) }}"
+       class="flex items-center gap-2 bg-blue-600 text-white px-5 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-widest shadow hover:bg-blue-700 transition">
+      <i class="fas fa-file-pdf"></i> Export PDF
+    </a>
+    <button onclick="window.print()"
+            class="flex items-center gap-2 text-white px-5 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-widest shadow transition"
+            style="background:var(--dg)">
+      <i class="fas fa-print"></i> Cetak Nota
+    </button>
+    <button onclick="kirimWA()"
+            class="flex items-center gap-2 bg-green-500 text-white px-5 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-widest shadow hover:bg-green-600 transition">
+      <i class="fab fa-whatsapp"></i> Kirim WA
+    </button>
+    <a href="{{ url_for('hapus_pembelian', id=transaksi[0]) }}"
+       onclick="return confirm('Hapus transaksi pembelian ini?')"
+       class="flex items-center gap-2 bg-red-100 text-red-600 px-5 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-widest hover:bg-red-500 hover:text-white transition">
+      <i class="fas fa-trash"></i> Hapus
+    </a>
+  </div>
+</div>
+
+{# ===== LEMBAR 1 — ARSIP DOMBASTIS ===== #}
+<div class="max-w-5xl mx-auto inv-page bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden mb-4 page-break wm-box" id="lembar-1">
+  <img src="{{ url_for('static', filename='img/logo.png') }}" class="wm-img" alt="" aria-hidden="true">
+  <div class="wm-content">
+    <div class="cetak-lbl items-center justify-between px-6 pt-3">
+      <span style="font-size:8px;font-weight:900;text-transform:uppercase;letter-spacing:2px;color:var(--dg)">Lembar 1 — Arsip Dombastis</span>
+    </div>
+    <div class="no-print absolute top-4 right-5 z-20">
+      <span class="text-white text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full" style="background:var(--dg)">Lembar 1 — Arsip Dombastis</span>
+    </div>
+
+    {# KOP #}
+    <div class="inv-hdr relative overflow-hidden px-6 py-5" style="background:var(--dg)">
+      <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full opacity-10" style="background:var(--dy)"></div>
+      <div class="absolute right-32 -bottom-14 w-32 h-32 rounded-full opacity-5" style="background:var(--dy)"></div>
+      <div class="absolute -left-6 -top-6 w-24 h-24 rounded-full opacity-5" style="background:var(--dy)"></div>
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 relative">
+        <div class="flex items-center gap-5">
+          <div class="flex-shrink-0 bg-white rounded-2xl shadow-xl flex items-center justify-center"
+               style="width:76px;height:76px;padding:4px;border:3px solid rgba(255,193,7,0.7);">
+            <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Dombastis"
+                 style="width:66px;height:66px;object-fit:contain;display:block;"
+                 onerror="this.style.display='none';this.parentNode.innerHTML='<span style=\'font-size:38px;line-height:1;display:flex;align-items:center;justify-content:center;width:66px;height:66px;\'>&#x1F411;</span>'">
+          </div>
+          <div>
+            <h1 class="font-black uppercase" style="font-size:28px;line-height:1;color:var(--dy);letter-spacing:-0.5px;">DOMBASTIS</h1>
+            <p class="font-bold uppercase tracking-[0.3em] mt-1" style="font-size:10px;color:rgba(200,230,200,1)">House of Sheep</p>
+            <p class="mt-1.5" style="font-size:10px;color:rgba(180,215,180,1)">Jl. Nglerep-Trayang, Kec. Ngronggot, Nganjuk &nbsp;|&nbsp; WA: 0877-8750-2950</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <p style="font-size:9px;color:rgba(180,215,180,1);font-weight:900;text-transform:uppercase;letter-spacing:2px;">Lembar 1 — Arsip Dombastis</p>
+          <p id="wa-no" class="font-black italic" style="font-size:24px;color:var(--dy);line-height:1.2;">{{ transaksi[1] }}</p>
+          <p style="font-size:11px;color:rgba(200,230,200,1);font-weight:700;">{{ transaksi[8] }}</p>
+        </div>
+      </div>
+    </div>
+    <div class="inv-ybar px-8 py-2 text-center" style="background:var(--dy)">
+      <p class="font-black uppercase tracking-[0.35em]" style="font-size:10px;color:#1a3a18">Nota Pembelian Domba</p>
+    </div>
+
+    <div class="px-8 py-6 space-y-5">
+      {# Info Penjual #}
+      <div class="ibox rounded-xl p-4 border" style="background:var(--dbg);border-color:#a7f3d0;">
+        <p class="text-[10px] font-black uppercase tracking-widest mb-2" style="color:var(--dg)"><i class="fas fa-user-tie mr-1"></i> Informasi Penjual / Supplier</p>
+        <table class="text-xs w-full">
+          <tr><td class="text-gray-400 py-0.5 w-28">Nama Penjual</td><td id="wa-nama" class="font-black text-gray-800">: {{ transaksi[2] or '-' }}</td></tr>
+          {% if transaksi[9] %}<tr><td class="text-gray-400 py-0.5">No. HP</td><td class="font-black text-gray-800">: {{ transaksi[9] }}</td></tr>{% endif %}
+          <tr><td class="text-gray-400 py-0.5">Tanggal</td><td class="font-black text-gray-800">: {{ transaksi[8] }}</td></tr>
+        </table>
+      </div>
+
+      {# Tabel #}
+      <div>
+        <p class="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-2"><i class="fas fa-list-ul mr-1" style="color:var(--dg)"></i> Detail Produk (Hitung: Bobot x Harga/Kg)</p>
+        <div class="rounded-xl overflow-hidden border-2" style="border-color:#1a4a22;">
+          <table class="w-full text-sm border-collapse">
+            <thead>
+              <tr class="inv-thead text-white text-[10px] font-black uppercase tracking-widest" style="background:var(--dg)">
+                <th class="px-3 py-2.5 text-center border-r-2 w-8" style="border-color:#1a4a22">No</th>
+                <th class="px-4 py-2.5 text-left border-r-2" style="border-color:#1a4a22">Keterangan / Jenis Domba</th>
+                <th class="px-3 py-2.5 text-center border-r-2 whitespace-nowrap" style="border-color:#1a4a22">Bobot (kg)</th>
+                <th class="px-3 py-2.5 text-right border-r-2 whitespace-nowrap" style="border-color:#1a4a22">Harga/Kg (Rp)</th>
+                <th class="px-3 py-2.5 text-right">Subtotal (Rp)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for it in ns.parsed %}
+              <tr class="border-b border-gray-200 {{ 'row-alt' if loop.index is even else 'bg-white' }}" style="{{ 'background:#f7fdf7' if loop.index is even else '' }}">
+                <td class="px-3 py-3 text-center text-gray-400 text-xs border-r border-gray-200">{{ loop.index }}</td>
+                <td class="px-4 py-3 font-bold text-gray-800 text-xs border-r border-gray-200">{{ it.ket }}</td>
+                <td class="px-3 py-3 text-center font-bold text-gray-700 text-xs border-r border-gray-200">{{ "%.2f"|format(it.bobot) }}</td>
+                <td class="px-3 py-3 text-right text-gray-600 text-xs border-r border-gray-200">{{ "{:,.0f}".format(it.harga) }}</td>
+                <td class="px-3 py-3 text-right font-black text-xs" style="color:var(--dg)">{{ "{:,.0f}".format(it.sub) }}</td>
+              </tr>
+              {% endfor %}
+              {% for i in range([4 - ns.parsed|length, 0]|max) %}
+              <tr class="h-9 border-b border-gray-100 bg-white">
+                <td class="border-r border-gray-100 text-center text-gray-100 text-xs px-3">{{ ns.parsed|length + loop.index }}</td>
+                <td class="border-r border-gray-100 px-4"></td><td class="border-r border-gray-100 px-3"></td>
+                <td class="border-r border-gray-100 px-3"></td><td></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr class="inv-tfoot border-t-2 border-gray-800" style="background:var(--dlg)">
+                <td colspan="2" class="px-4 py-3 font-black text-xs border-r border-gray-300" style="color:var(--dg)">Total: {{ transaksi[4] }} Ekor</td>
+                <td class="px-3 py-3 text-center font-black text-xs border-r border-gray-300" style="color:var(--dg)">{{ "%.2f"|format(ns.gb) }} kg</td>
+                <td class="px-3 py-3 text-right font-black text-gray-500 text-xs border-r border-gray-300">—</td>
+                <td id="wa-total" class="px-3 py-3 text-right font-black text-sm" style="color:var(--dg)">{{ "{:,.0f}".format(transaksi[5]|float) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      {# Pembayaran #}
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          {% if transaksi[10] %}
+          <div class="bg-yellow-50 rounded-xl p-4 border border-yellow-100 text-xs">
+            <p class="font-black text-yellow-700 uppercase tracking-widest text-[10px] mb-1"><i class="fas fa-sticky-note mr-1"></i> Catatan</p>
+            <p class="text-gray-700 font-bold italic">{{ transaksi[10] }}</p>
+          </div>
+          {% endif %}
+        </div>
+        <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+          <p class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3"><i class="fas fa-money-bill-wave mr-1" style="color:var(--dg)"></i> Rincian Pembayaran</p>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between"><span class="font-bold text-gray-600">Total Pembelian</span><span class="font-black text-gray-800">Rp {{ "{:,.0f}".format(transaksi[5]|float) }}</span></div>
+            <div class="flex justify-between"><span class="font-bold text-gray-600">Sudah Dibayar</span><span class="font-black text-green-700">Rp {{ "{:,.0f}".format(transaksi[6]|float) }}</span></div>
+            <div class="border-t-2 border-dashed border-gray-200 pt-2 mt-1">
+              {% if transaksi[7] and transaksi[7]|float > 0 %}
+              <div class="b-sisa bg-red-50 border-2 border-red-200 rounded-xl p-3 flex justify-between items-center">
+                <span class="font-black text-red-600 uppercase text-xs tracking-widest">Sisa Hutang</span>
+                <span id="wa-sisa" class="font-black text-red-600 text-base">Rp {{ "{:,.0f}".format(transaksi[7]|float) }}</span>
+              </div>
+              {% else %}
+              <div class="b-lunas bg-green-50 border-2 border-green-300 rounded-xl p-3 text-center">
+                <p class="font-black text-green-700 uppercase tracking-widest text-sm">LUNAS</p>
+                <p class="text-[10px] text-green-500 font-bold">Pembayaran Telah Selesai</p>
+              </div>
+              <span id="wa-sisa" class="hidden">Rp 0 (LUNAS)</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# TTD #}
+      <div class="grid grid-cols-2 gap-10 pt-4">
+        <div class="text-center text-xs text-gray-500">
+          <p class="font-bold italic mb-14">Hormat Kami,</p>
+          <div class="border-b-2 border-gray-400 mx-6"></div>
+          <p class="font-black uppercase mt-1 tracking-widest text-[10px]" style="color:var(--dg)">Dombastis Farm</p>
+        </div>
+        <div class="text-center text-xs text-gray-500">
+          <p class="font-bold italic mb-14">Penjual / Supplier,</p>
+          <div class="border-b-2 border-gray-400 mx-6"></div>
+          <p class="font-black uppercase mt-1 tracking-widest text-[10px]">{{ transaksi[2] or '_______________' }}</p>
+        </div>
+      </div>
+      <p class="text-center text-[10px] text-gray-300 border-t border-dashed border-gray-100 pt-3 pb-1">
+        Nota digenerate otomatis oleh sistem DOMBASTIS Farm — Bukti transaksi yang sah.
+      </p>
+    </div>
+  </div>
+</div>
+
+{# Garis Potong #}
+<div class="no-print max-w-5xl mx-auto my-3 flex items-center gap-3">
+  <div class="flex-1 border-t-2 border-dashed border-gray-300"></div>
+  <span class="text-gray-400 text-xs font-bold uppercase tracking-widest">&#9988; Potong Di Sini</span>
+  <div class="flex-1 border-t-2 border-dashed border-gray-300"></div>
+</div>
+<div class="cut-print max-w-5xl mx-auto my-1" style="display:none;">
+  <div style="border-top:2px dashed #ccc;width:100%;text-align:center;font-size:9px;color:#999;padding:2px 0;">&#9988; &#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500; &#9988;</div>
+</div>
+
+{# ===== LEMBAR 2 — ARSIP PENJUAL ===== #}
+<div class="max-w-5xl mx-auto inv-page bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden wm-box" id="lembar-2">
+  <img src="{{ url_for('static', filename='img/logo.png') }}" class="wm-img" alt="" aria-hidden="true">
+  <div class="wm-content">
+    <div class="cetak-lbl items-center justify-between px-6 pt-3">
+      <span style="font-size:8px;font-weight:900;text-transform:uppercase;letter-spacing:2px;color:#1d4ed8;">Lembar 2 — Bukti Penjual / Supplier</span>
+    </div>
+    <div class="no-print absolute top-4 right-5 z-20">
+      <span class="bg-blue-600 text-white text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full">Lembar 2 — Penjual</span>
+    </div>
+
+    <div class="inv-hdr relative overflow-hidden px-6 py-5" style="background:var(--dg)">
+      <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full opacity-10" style="background:var(--dy)"></div>
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 relative">
+        <div class="flex items-center gap-5">
+          <div class="flex-shrink-0 bg-white rounded-2xl shadow-xl flex items-center justify-center"
+               style="width:76px;height:76px;padding:4px;border:3px solid rgba(255,193,7,0.7);">
+            <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Dombastis"
+                 style="width:66px;height:66px;object-fit:contain;display:block;"
+                 onerror="this.style.display='none';this.parentNode.innerHTML='<span style=\'font-size:38px;line-height:1;display:flex;align-items:center;justify-content:center;width:66px;height:66px;\'>&#x1F411;</span>'">
+          </div>
+          <div>
+            <h1 class="font-black uppercase" style="font-size:28px;line-height:1;color:var(--dy);letter-spacing:-0.5px;">DOMBASTIS</h1>
+            <p class="font-bold uppercase tracking-[0.3em] mt-1" style="font-size:10px;color:rgba(200,230,200,1)">House of Sheep</p>
+            <p class="mt-1.5" style="font-size:10px;color:rgba(180,215,180,1)">Jl. Nglerep-Trayang, Kec. Ngronggot, Nganjuk &nbsp;|&nbsp; WA: 0877-8750-2950</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <p style="font-size:9px;color:rgba(180,215,180,1);font-weight:900;text-transform:uppercase;letter-spacing:2px;">Lembar 2 — Arsip Penjual</p>
+          <p class="font-black italic" style="font-size:24px;color:var(--dy);line-height:1.2;">{{ transaksi[1] }}</p>
+          <p style="font-size:11px;color:rgba(200,230,200,1);font-weight:700;">{{ transaksi[8] }}</p>
+        </div>
+      </div>
+    </div>
+    <div class="inv-ybar px-8 py-2 text-center" style="background:var(--dy)">
+      <p class="font-black uppercase tracking-[0.35em]" style="font-size:10px;color:#1a3a18">Nota Pembelian — Arsip Penjual / Supplier</p>
+    </div>
+
+    <div class="px-8 py-6 space-y-5">
+      <div class="ibox rounded-xl p-4 border" style="background:var(--dbg);border-color:#a7f3d0;">
+        <p class="text-[10px] font-black uppercase tracking-widest mb-2" style="color:var(--dg)"><i class="fas fa-user-tie mr-1"></i> Informasi Penjual / Supplier</p>
+        <table class="text-xs w-full">
+          <tr><td class="text-gray-400 py-0.5 w-28">Nama Penjual</td><td class="font-black text-gray-800">: {{ transaksi[2] or '-' }}</td></tr>
+          {% if transaksi[9] %}<tr><td class="text-gray-400 py-0.5">No. HP</td><td class="font-black text-gray-800">: {{ transaksi[9] }}</td></tr>{% endif %}
+          <tr><td class="text-gray-400 py-0.5">Tanggal</td><td class="font-black text-gray-800">: {{ transaksi[8] }}</td></tr>
+        </table>
+      </div>
+
+      <div>
+        <p class="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-2"><i class="fas fa-list-ul mr-1" style="color:var(--dg)"></i> Detail Produk</p>
+        <div class="rounded-xl overflow-hidden border-2" style="border-color:#1a4a22;">
+          <table class="w-full text-sm border-collapse">
+            <thead>
+              <tr class="inv-thead text-white text-[10px] font-black uppercase tracking-widest" style="background:var(--dg)">
+                <th class="px-3 py-2.5 text-center border-r-2 w-8" style="border-color:#1a4a22">No</th>
+                <th class="px-4 py-2.5 text-left border-r-2" style="border-color:#1a4a22">Keterangan / Jenis Domba</th>
+                <th class="px-3 py-2.5 text-center border-r-2 whitespace-nowrap" style="border-color:#1a4a22">Bobot (kg)</th>
+                <th class="px-3 py-2.5 text-right border-r-2 whitespace-nowrap" style="border-color:#1a4a22">Harga/Kg (Rp)</th>
+                <th class="px-3 py-2.5 text-right">Subtotal (Rp)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for it in ns.parsed %}
+              <tr class="border-b border-gray-200 {{ 'row-alt' if loop.index is even else 'bg-white' }}" style="{{ 'background:#f7fdf7' if loop.index is even else '' }}">
+                <td class="px-3 py-3 text-center text-gray-400 text-xs border-r border-gray-200">{{ loop.index }}</td>
+                <td class="px-4 py-3 font-bold text-gray-800 text-xs border-r border-gray-200">{{ it.ket }}</td>
+                <td class="px-3 py-3 text-center font-bold text-gray-700 text-xs border-r border-gray-200">{{ "%.2f"|format(it.bobot) }}</td>
+                <td class="px-3 py-3 text-right text-gray-600 text-xs border-r border-gray-200">{{ "{:,.0f}".format(it.harga) }}</td>
+                <td class="px-3 py-3 text-right font-black text-xs" style="color:var(--dg)">{{ "{:,.0f}".format(it.sub) }}</td>
+              </tr>
+              {% endfor %}
+              {% for i in range([4 - ns.parsed|length, 0]|max) %}
+              <tr class="h-9 border-b border-gray-100 bg-white">
+                <td class="border-r border-gray-100 text-center text-gray-100 text-xs px-3">{{ ns.parsed|length + loop.index }}</td>
+                <td class="border-r border-gray-100 px-4"></td><td class="border-r border-gray-100 px-3"></td>
+                <td class="border-r border-gray-100 px-3"></td><td></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr class="inv-tfoot border-t-2 border-gray-800" style="background:var(--dlg)">
+                <td colspan="2" class="px-4 py-3 font-black text-xs border-r border-gray-300" style="color:var(--dg)">Total: {{ transaksi[4] }} Ekor</td>
+                <td class="px-3 py-3 text-center font-black text-xs border-r border-gray-300" style="color:var(--dg)">{{ "%.2f"|format(ns.gb) }} kg</td>
+                <td class="px-3 py-3 text-right font-black text-gray-500 text-xs border-r border-gray-300">—</td>
+                <td class="px-3 py-3 text-right font-black text-sm" style="color:var(--dg)">{{ "{:,.0f}".format(transaksi[5]|float) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          {% if transaksi[10] %}
+          <div class="bg-yellow-50 rounded-xl p-4 border border-yellow-100 text-xs">
+            <p class="font-black text-yellow-700 uppercase tracking-widest text-[10px] mb-1">Catatan</p>
+            <p class="text-gray-700 font-bold italic">{{ transaksi[10] }}</p>
+          </div>
+          {% endif %}
+        </div>
+        <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+          <p class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3">Rincian Pembayaran</p>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between"><span class="font-bold text-gray-600">Total Pembelian</span><span class="font-black text-gray-800">Rp {{ "{:,.0f}".format(transaksi[5]|float) }}</span></div>
+            <div class="flex justify-between"><span class="font-bold text-gray-600">Sudah Dibayar</span><span class="font-black text-green-700">Rp {{ "{:,.0f}".format(transaksi[6]|float) }}</span></div>
+            <div class="border-t-2 border-dashed border-gray-200 pt-2 mt-1">
+              {% if transaksi[7] and transaksi[7]|float > 0 %}
+              <div class="b-sisa bg-red-50 border-2 border-red-200 rounded-xl p-3 text-center">
+                <p class="font-black text-red-600 uppercase tracking-widest text-xs">SISA HUTANG</p>
+                <p class="font-black text-red-700 text-base mt-1">Rp {{ "{:,.0f}".format(transaksi[7]|float) }}</p>
+              </div>
+              {% else %}
+              <div class="b-lunas bg-green-50 border-2 border-green-300 rounded-xl p-3 text-center">
+                <p class="font-black text-green-700 uppercase tracking-widest text-sm">LUNAS</p>
+                <p class="text-[10px] text-green-500 font-bold">Pembayaran Telah Selesai</p>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-10 pt-4">
+        <div class="text-center text-xs text-gray-500">
+          <p class="font-bold italic mb-14">Pihak Pembeli (Dombastis),</p>
+          <div class="border-b-2 border-gray-400 mx-6"></div>
+          <p class="font-black uppercase mt-1 tracking-widest text-[10px]" style="color:var(--dg)">Dombastis Farm</p>
+        </div>
+        <div class="text-center text-xs text-gray-500">
+          <p class="font-bold italic mb-14">Pihak Penjual / Supplier,</p>
+          <div class="border-b-2 border-gray-400 mx-6"></div>
+          <p class="font-black uppercase mt-1 tracking-widest text-[10px]">{{ transaksi[2] or '_______________' }}</p>
+        </div>
+      </div>
+      <p class="text-center text-[10px] text-gray-300 border-t border-dashed border-gray-100 pt-3 pb-1">
+        Simpan nota ini sebagai bukti transaksi pembelian yang sah. — Dombastis Farm
+      </p>
+    </div>
+  </div>
+</div>
+
+{# Tips #}
+<div class="no-print max-w-5xl mx-auto mt-5 p-4 rounded-2xl border flex items-start gap-3" style="background:var(--dbg);border-color:#a7f3d0;">
+  <i class="fas fa-info-circle mt-0.5 text-sm flex-shrink-0" style="color:var(--dg)"></i>
+  <div>
+    <p class="text-xs font-black uppercase tracking-wider mb-1" style="color:var(--dg)">Tips</p>
+    <p class="text-xs" style="color:#2D5A27">Klik <b>Cetak Nota</b> untuk mencetak 2 lembar sekaligus. Atau <b>Export PDF</b> untuk simpan / kirim via WhatsApp.</p>
+  </div>
+</div>
+
+<script>
+function kirimWA() {
+  const nama  = document.getElementById('wa-nama')?.innerText?.replace(': ','') || '';
+  const no    = document.getElementById('wa-no')?.innerText || '';
+  const total = document.getElementById('wa-total')?.innerText || '';
+  const sisa  = document.getElementById('wa-sisa')?.innerText || '';
+  const hp = prompt("Masukkan nomor WhatsApp tujuan\n(contoh: 628123456789):");
+  if (!hp) return;
+  let msg = `*NOTA PEMBELIAN DOMBASTIS*%0A\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500%0A`;
+  msg += `*No Nota:* ${no}%0A*Penjual:* ${nama}%0A*Total:* Rp ${total}%0A*Sisa Hutang:* ${sisa}%0A`;
+  msg += `\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500%0ATerima kasih. \u2014 Dombastis Farm`;
+  window.open(`https://wa.me/${hp.replace(/\D/g,'')}?text=${msg}`, '_blank');
+}
+window.addEventListener('beforeprint',()=>{document.querySelectorAll('.cetak-lbl').forEach(e=>e.style.display='flex');document.querySelectorAll('.cut-print').forEach(e=>e.style.display='flex');});
+window.addEventListener('afterprint',()=>{document.querySelectorAll('.cetak-lbl').forEach(e=>e.style.display='none');document.querySelectorAll('.cut-print').forEach(e=>e.style.display='none');});
+</script>
+{% endblock %}

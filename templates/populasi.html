@@ -1,0 +1,339 @@
+{% extends 'layout.html' %}
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h2 class="text-3xl font-black text-[#2D5A27] italic uppercase tracking-tighter">Manajemen Populasi</h2>
+            <p class="text-gray-500 text-sm font-bold">Tracking masuk, keluar & kematian domba secara otomatis.</p>
+        </div>
+        <div class="flex gap-3">
+            <button onclick="document.getElementById('modalMasuk').classList.remove('hidden')"
+                    class="bg-[#2D5A27] text-white font-bold px-5 py-3 rounded-2xl shadow-lg hover:bg-[#1a3a18] transition flex items-center gap-2 text-sm">
+                <i class="fas fa-arrow-down text-yellow-400"></i> Domba Masuk
+            </button>
+            <button onclick="document.getElementById('modalMati').classList.remove('hidden')"
+                    class="bg-red-500 text-white font-bold px-5 py-3 rounded-2xl shadow-lg hover:bg-red-600 transition flex items-center gap-2 text-sm">
+                <i class="fas fa-cross"></i> Catat Kematian
+            </button>
+        </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white rounded-[24px] p-5 border border-gray-100 shadow-sm">
+            <div class="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center mb-3">
+                <i class="fas fa-arrow-down text-green-600"></i>
+            </div>
+            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Masuk</p>
+            <p class="text-2xl font-black text-[#2D5A27]">{{ total_masuk or 0 }} <span class="text-sm font-bold text-gray-400">Ekor</span></p>
+        </div>
+        <div class="bg-white rounded-[24px] p-5 border border-gray-100 shadow-sm">
+            <div class="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center mb-3">
+                <i class="fas fa-cross text-red-500"></i>
+            </div>
+            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Mati</p>
+            <p class="text-2xl font-black text-red-500">{{ total_mati or 0 }} <span class="text-sm font-bold text-gray-400">Ekor</span></p>
+        </div>
+        <div class="bg-white rounded-[24px] p-5 border border-gray-100 shadow-sm">
+            <div class="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center mb-3">
+                <i class="fas fa-sheep text-blue-500"></i>
+            </div>
+            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Populasi Aktif</p>
+            <p class="text-2xl font-black text-blue-600">{{ populasi_aktif or 0 }} <span class="text-sm font-bold text-gray-400">Ekor</span></p>
+        </div>
+        <div class="bg-white rounded-[24px] p-5 border border-gray-100 shadow-sm">
+            <div class="w-10 h-10 bg-yellow-100 rounded-xl flex items-center justify-center mb-3">
+                <i class="fas fa-calendar text-yellow-600"></i>
+            </div>
+            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Bulan Ini</p>
+            <p class="text-2xl font-black text-yellow-600">{{ masuk_bulan_ini or 0 }} <span class="text-sm font-bold text-gray-400">Masuk</span></p>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex gap-2 border-b border-gray-100 pb-0">
+        <button onclick="switchTab('masuk')" id="tab-masuk"
+                class="tab-btn px-6 py-3 font-black text-xs uppercase tracking-widest rounded-t-2xl border-b-2 border-[#2D5A27] text-[#2D5A27] bg-white transition">
+            <i class="fas fa-arrow-down mr-2 text-green-500"></i> Domba Masuk
+        </button>
+        <button onclick="switchTab('mati')" id="tab-mati"
+                class="tab-btn px-6 py-3 font-black text-xs uppercase tracking-widest rounded-t-2xl border-b-2 border-transparent text-gray-400 hover:text-red-500 transition">
+            <i class="fas fa-cross mr-2 text-red-400"></i> Kematian
+        </button>
+    </div>
+
+    <!-- Tabel Masuk -->
+    <div id="panel-masuk">
+        <div class="bg-white rounded-[32px] shadow-sm border border-gray-100 overflow-hidden">
+            <div class="p-6 bg-[#2D5A27] flex items-center gap-3">
+                <i class="fas fa-arrow-down text-yellow-400"></i>
+                <h3 class="font-black text-white text-sm uppercase tracking-widest">Riwayat Domba Masuk</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead class="bg-gray-50 text-[10px] uppercase text-gray-400 font-black tracking-widest">
+                        <tr>
+                            <th class="px-6 py-4">Tanggal</th>
+                            <th class="px-6 py-4">Jenis</th>
+                            <th class="px-6 py-4 text-center">Jumlah</th>
+                            <th class="px-6 py-4">Asal</th>
+                            <th class="px-6 py-4">Keterangan</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-50">
+                        {% for log in logs_masuk %}
+                        <tr class="hover:bg-gray-50/50 transition">
+                            <td class="px-6 py-4 font-bold text-gray-600 text-sm">{{ log[2] }}</td>
+                            <td class="px-6 py-4">
+                                <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-[10px] font-black uppercase">{{ log[3] }}</span>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="font-black text-[#2D5A27] text-lg">{{ log[4] }}</span>
+                                <span class="text-gray-400 text-xs"> ekor</span>
+                            </td>
+                            <td class="px-6 py-4 font-bold text-gray-600 text-sm">{{ log[5] }}</td>
+                            <td class="px-6 py-4 text-gray-400 italic text-xs">{{ log[6] or '-' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="px-6 py-16 text-center">
+                                <i class="fas fa-inbox text-4xl text-gray-200 mb-3 block"></i>
+                                <p class="text-gray-400 font-bold text-xs uppercase tracking-widest">Belum ada data domba masuk</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabel Kematian -->
+    <div id="panel-mati" class="hidden">
+        <div class="bg-white rounded-[32px] shadow-sm border border-gray-100 overflow-hidden">
+            <div class="p-6 bg-red-500 flex items-center gap-3">
+                <i class="fas fa-cross text-white"></i>
+                <h3 class="font-black text-white text-sm uppercase tracking-widest">Riwayat Kematian Domba</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead class="bg-gray-50 text-[10px] uppercase text-gray-400 font-black tracking-widest">
+                        <tr>
+                            <th class="px-6 py-4">Tanggal</th>
+                            <th class="px-6 py-4">Nama / ID</th>
+                            <th class="px-6 py-4">Penyebab</th>
+                            <th class="px-6 py-4">Keterangan</th>
+                            <th class="px-6 py-4 text-center">Foto</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-50">
+                        {% for log in logs_mati %}
+                        <tr class="hover:bg-red-50/30 transition">
+                            <td class="px-6 py-4 font-bold text-gray-600 text-sm">{{ log[2] }}</td>
+                            <td class="px-6 py-4 font-black text-gray-700 uppercase text-sm">{{ log[3] }}</td>
+                            <td class="px-6 py-4">
+                                <span class="px-3 py-1 bg-red-100 text-red-600 rounded-full text-[10px] font-black uppercase">{{ log[4] }}</span>
+                            </td>
+                            <td class="px-6 py-4 text-gray-400 italic text-xs max-w-xs">{{ log[5] or '-' }}</td>
+                            <td class="px-6 py-4 text-center">
+                                {% if log[6] %}
+                                <a href="/static/uploads/kematian/{{ log[6] }}" target="_blank"
+                                   class="inline-block w-12 h-12 rounded-xl overflow-hidden border-2 border-gray-200 hover:border-red-400 transition shadow-sm">
+                                    <img src="/static/uploads/kematian/{{ log[6] }}" class="w-full h-full object-cover">
+                                </a>
+                                {% else %}
+                                <span class="text-gray-300 text-xs italic">Tidak ada</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="px-6 py-16 text-center">
+                                <i class="fas fa-heart text-4xl text-gray-200 mb-3 block"></i>
+                                <p class="text-gray-400 font-bold text-xs uppercase tracking-widest">Alhamdulillah, belum ada kematian tercatat</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: Domba Masuk -->
+<div id="modalMasuk" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white w-full max-w-md rounded-[30px] p-8 shadow-2xl">
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-12 h-12 bg-[#2D5A27] rounded-2xl flex items-center justify-center">
+                <i class="fas fa-arrow-down text-yellow-400 text-lg"></i>
+            </div>
+            <div>
+                <h3 class="text-xl font-black text-[#2D5A27] uppercase italic">Catat Domba Masuk</h3>
+                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Populasi otomatis bertambah</p>
+            </div>
+        </div>
+
+        <form action="{{ url_for('tambah_populasi_masuk') }}" method="POST" class="space-y-4">
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="text-[10px] font-black text-gray-400 uppercase ml-2">Tanggal</label>
+                    <input type="date" name="tanggal" required
+                           class="w-full p-4 bg-gray-50 rounded-xl border-0 ring-1 ring-gray-200 focus:ring-2 focus:ring-[#2D5A27] outline-none font-bold mt-1">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-gray-400 uppercase ml-2">Jumlah (Ekor)</label>
+                    <input type="number" name="jumlah" min="1" required placeholder="0"
+                           class="w-full p-4 bg-gray-50 rounded-xl border-0 ring-1 ring-gray-200 focus:ring-2 focus:ring-[#2D5A27] outline-none font-bold mt-1">
+                </div>
+            </div>
+
+            <div>
+                <label class="text-[10px] font-black text-gray-400 uppercase ml-2">Jenis / Ras Domba</label>
+                <div class="relative mt-1">
+                    <select name="jenis" required
+                            class="w-full p-4 bg-gray-50 rounded-xl border-0 ring-1 ring-gray-200 focus:ring-2 focus:ring-[#2D5A27] outline-none font-bold appearance-none cursor-pointer">
+                        <option value="" disabled selected>Pilih Jenis</option>
+                        <option value="Crosstaxel">Crosstaxel</option>
+                        <option value="Dorper">Dorper</option>
+                        <option value="F1 Dorper">F1 Dorper</option>
+                        <option value="F2 Dorper">F2 Dorper</option>
+                        <option value="F3 Dorper">F3 Dorper</option>
+                        <option value="Merino">Merino</option>
+                        <option value="Awasi">Awasi</option>
+                        <option value="Lokal">Lokal</option>
+                        <option value="Campuran">Campuran</option>
+                    </select>
+                    <i class="fas fa-chevron-down absolute right-4 top-4 text-gray-300 pointer-events-none"></i>
+                </div>
+            </div>
+
+            <div>
+                <label class="text-[10px] font-black text-gray-400 uppercase ml-2">Asal / Sumber</label>
+                <input type="text" name="asal" required placeholder="Contoh: Pasar Nganjuk / Peternak Pak Budi"
+                       class="w-full p-4 bg-gray-50 rounded-xl border-0 ring-1 ring-gray-200 focus:ring-2 focus:ring-[#2D5A27] outline-none font-bold mt-1">
+            </div>
+
+            <div>
+                <label class="text-[10px] font-black text-gray-400 uppercase ml-2">Keterangan (Opsional)</label>
+                <textarea name="keterangan" rows="2" placeholder="Catatan tambahan..."
+                          class="w-full p-4 bg-gray-50 rounded-xl border-0 ring-1 ring-gray-200 focus:ring-2 focus:ring-[#2D5A27] outline-none font-bold mt-1 resize-none"></textarea>
+            </div>
+
+            <button type="submit"
+                    class="w-full bg-[#2D5A27] text-white font-black py-4 rounded-2xl shadow-lg hover:bg-[#1a3a18] transition tracking-widest text-xs">
+                <i class="fas fa-check-circle mr-2"></i> SIMPAN & UPDATE POPULASI
+            </button>
+            <button type="button" onclick="document.getElementById('modalMasuk').classList.add('hidden')"
+                    class="w-full text-gray-400 font-bold text-[10px] uppercase">BATAL</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: Kematian Domba -->
+<div id="modalMati" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white w-full max-w-md rounded-[30px] p-8 shadow-2xl">
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-12 h-12 bg-red-500 rounded-2xl flex items-center justify-center">
+                <i class="fas fa-cross text-white text-lg"></i>
+            </div>
+            <div>
+                <h3 class="text-xl font-black text-red-500 uppercase italic">Catat Kematian</h3>
+                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Populasi otomatis berkurang</p>
+            </div>
+        </div>
+
+        <form action="{{ url_for('tambah_kematian') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="text-[10px] font-black text-gray-400 uppercase ml-2">Tanggal</label>
+                    <input type="date" name="tanggal" required
+                           class="w-full p-4 bg-gray-50 rounded-xl border-0 ring-1 ring-gray-200 focus:ring-2 focus:ring-red-400 outline-none font-bold mt-1">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-gray-400 uppercase ml-2">Nama / ID Domba</label>
+                    <input type="text" name="nama_domba" required placeholder="Contoh: ETW-001"
+                           class="w-full p-4 bg-gray-50 rounded-xl border-0 ring-1 ring-gray-200 focus:ring-2 focus:ring-red-400 outline-none font-bold mt-1">
+                </div>
+            </div>
+
+            <div>
+                <label class="text-[10px] font-black text-gray-400 uppercase ml-2">Penyebab Kematian</label>
+                <div class="relative mt-1">
+                    <select name="penyebab" required
+                            class="w-full p-4 bg-gray-50 rounded-xl border-0 ring-1 ring-gray-200 focus:ring-2 focus:ring-red-400 outline-none font-bold appearance-none cursor-pointer">
+                        <option value="" disabled selected>Pilih Penyebab</option>
+                        <option value="Sakit">Sakit</option>
+                        <option value="Kecelakaan">Kecelakaan</option>
+                        <option value="Usia Tua">Usia Tua</option>
+                        <option value="Komplikasi">Komplikasi</option>
+                        <option value="Melahirkan">Komplikasi Melahirkan</option>
+                        <option value="Tidak Diketahui">Tidak Diketahui</option>
+                    </select>
+                    <i class="fas fa-chevron-down absolute right-4 top-4 text-gray-300 pointer-events-none"></i>
+                </div>
+            </div>
+
+            <div>
+                <label class="text-[10px] font-black text-gray-400 uppercase ml-2">Keterangan Detail</label>
+                <textarea name="keterangan" rows="2" placeholder="Jelaskan kronologi atau gejala yang dialami..."
+                          class="w-full p-4 bg-gray-50 rounded-xl border-0 ring-1 ring-gray-200 focus:ring-2 focus:ring-red-400 outline-none font-bold mt-1 resize-none"></textarea>
+            </div>
+
+            <!-- Upload Foto -->
+            <div>
+                <label class="text-[10px] font-black text-gray-400 uppercase ml-2">Foto Dokumentasi</label>
+                <label class="mt-1 flex flex-col items-center justify-center w-full h-32 bg-red-50 border-2 border-dashed border-red-200 rounded-2xl cursor-pointer hover:bg-red-100 transition" id="fotoLabel">
+                    <i class="fas fa-camera text-red-300 text-2xl mb-2" id="fotoIcon"></i>
+                    <p class="text-[10px] font-black text-red-300 uppercase tracking-widest" id="fotoText">Klik untuk upload foto</p>
+                    <input type="file" name="foto" accept="image/*" class="hidden" id="fotoInput" onchange="previewFoto(this)">
+                </label>
+                <img id="fotoPreview" class="mt-2 w-full h-32 object-cover rounded-2xl hidden border-2 border-red-200">
+            </div>
+
+            <button type="submit"
+                    class="w-full bg-red-500 text-white font-black py-4 rounded-2xl shadow-lg hover:bg-red-600 transition tracking-widest text-xs">
+                <i class="fas fa-check-circle mr-2"></i> SIMPAN & UPDATE POPULASI
+            </button>
+            <button type="button" onclick="document.getElementById('modalMati').classList.add('hidden')"
+                    class="w-full text-gray-400 font-bold text-[10px] uppercase">BATAL</button>
+        </form>
+    </div>
+</div>
+
+<script>
+function switchTab(tab) {
+    document.getElementById('panel-masuk').classList.add('hidden');
+    document.getElementById('panel-mati').classList.add('hidden');
+    document.getElementById('tab-masuk').classList.remove('border-[#2D5A27]', 'text-[#2D5A27]');
+    document.getElementById('tab-masuk').classList.add('border-transparent', 'text-gray-400');
+    document.getElementById('tab-mati').classList.remove('border-red-500', 'text-red-500');
+    document.getElementById('tab-mati').classList.add('border-transparent', 'text-gray-400');
+
+    if (tab === 'masuk') {
+        document.getElementById('panel-masuk').classList.remove('hidden');
+        document.getElementById('tab-masuk').classList.add('border-[#2D5A27]', 'text-[#2D5A27]');
+        document.getElementById('tab-masuk').classList.remove('border-transparent', 'text-gray-400');
+    } else {
+        document.getElementById('panel-mati').classList.remove('hidden');
+        document.getElementById('tab-mati').classList.add('border-red-500', 'text-red-500');
+        document.getElementById('tab-mati').classList.remove('border-transparent', 'text-gray-400');
+    }
+}
+
+function previewFoto(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => {
+            document.getElementById('fotoPreview').src = e.target.result;
+            document.getElementById('fotoPreview').classList.remove('hidden');
+            document.getElementById('fotoIcon').classList.add('hidden');
+            document.getElementById('fotoText').textContent = input.files[0].name;
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+{% endblock %}

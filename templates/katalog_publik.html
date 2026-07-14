@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Katalog Domba — Dombastis Farm</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    * { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .card-domba:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+    .card-domba { transition: all 0.25s ease; }
+  </style>
+</head>
+<body class="bg-gray-50 antialiased">
+
+  <!-- HERO -->
+  <div class="bg-gradient-to-br from-[#0f4c3a] to-[#1a7a5e] text-white">
+    <div class="max-w-6xl mx-auto px-4 py-8">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-3 mb-1">
+            <div class="w-10 h-10 bg-[#ffc107] rounded-xl flex items-center justify-center text-[#0f4c3a] font-black text-lg">🐑</div>
+            <div>
+              <h1 class="text-xl font-black uppercase tracking-tighter leading-none">DOMBASTIS FARM</h1>
+              <p class="text-[9px] font-black text-[#ffc107]/70 uppercase tracking-[0.3em]">Jl. Nglerep-Trayang, Kec Ngronggot, Nganjuk</p>
+            </div>
+          </div>
+          <h2 class="text-3xl font-black mt-3">🛒 Katalog Domba Siap Jual</h2>
+          <p class="text-white/70 text-sm mt-1">Temukan domba pilihan berkualitas langsung dari kandang kami</p>
+        </div>
+        <div class="flex gap-3">
+          <a href="https://wa.me/6287xxxxxxxx?text=Halo+Dombastis+Farm%2C+saya+tertarik+membeli+domba"
+             target="_blank"
+             class="flex items-center gap-2 px-5 py-3 bg-green-500 hover:bg-green-600 rounded-xl font-black text-sm transition shadow-lg">
+            <i class="fab fa-whatsapp text-lg"></i> Hubungi Kami
+          </a>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="grid grid-cols-3 gap-3 mt-6">
+        <div class="bg-white/10 rounded-xl p-3 text-center backdrop-blur-sm">
+          <p class="text-2xl font-black text-[#ffc107]">{{ total }}</p>
+          <p class="text-[9px] font-black uppercase text-white/60">Total Domba</p>
+        </div>
+        <div class="bg-white/10 rounded-xl p-3 text-center backdrop-blur-sm">
+          <p class="text-2xl font-black text-[#ffc107]">{{ jantan }}</p>
+          <p class="text-[9px] font-black uppercase text-white/60">Jantan</p>
+        </div>
+        <div class="bg-white/10 rounded-xl p-3 text-center backdrop-blur-sm">
+          <p class="text-2xl font-black text-[#ffc107]">{{ avg_berat }} kg</p>
+          <p class="text-[9px] font-black uppercase text-white/60">Rata-rata Berat</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILTER BAR -->
+  <div class="sticky top-0 z-10 bg-white border-b border-gray-100 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
+      <input type="text" id="searchDomba" placeholder="🔍 Cari nama, jenis, lokasi..."
+             oninput="filterDomba()"
+             class="border-2 border-gray-200 rounded-xl px-4 py-2 text-sm font-bold focus:border-[#0f4c3a] focus:outline-none flex-1 min-w-[160px]">
+      <div class="flex gap-2 flex-wrap">
+        <button onclick="filterJK('')" id="btn-semua"
+                class="filter-btn active px-4 py-2 rounded-xl text-xs font-black uppercase border-2 border-[#0f4c3a] bg-[#0f4c3a] text-white transition">Semua</button>
+        <button onclick="filterJK('Jantan')" id="btn-jantan"
+                class="filter-btn px-4 py-2 rounded-xl text-xs font-black uppercase border-2 border-gray-200 text-gray-500 hover:border-blue-500 hover:text-blue-600 transition">♂ Jantan</button>
+        <button onclick="filterJK('Betina')" id="btn-betina"
+                class="filter-btn px-4 py-2 rounded-xl text-xs font-black uppercase border-2 border-gray-200 text-gray-500 hover:border-pink-500 hover:text-pink-600 transition">♀ Betina</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRID DOMBA -->
+  <div class="max-w-6xl mx-auto px-4 py-6">
+    {% if domba_list %}
+    <p class="text-xs font-black text-gray-400 uppercase tracking-widest mb-4" id="jumlahTampil">{{ domba_list|length }} domba tersedia</p>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4" id="gridDomba">
+      {% for d in domba_list %}
+      <div class="card-domba bg-white rounded-2xl border border-gray-100 overflow-hidden cursor-pointer domba-card"
+           data-nama="{{ d[1]|lower }}" data-jk="{{ d[2] }}" data-jenis="{{ (d[5] or '')|lower }}" data-lokasi="{{ (d[6] or '')|lower }}"
+           onclick="bukaDetail('{{ d[1] }}','{{ d[2] }}','{{ d[3] }}','{{ d[4] }}','{{ d[5] or '' }}','{{ d[6] or '' }}')">
+        <div class="aspect-square bg-gradient-to-br {{ 'from-blue-100 to-blue-200' if d[2] == 'Jantan' else 'from-pink-100 to-pink-200' }} flex items-center justify-center text-5xl">
+          🐑
+        </div>
+        <div class="p-3">
+          <p class="font-black text-xs text-gray-800 truncate">{{ d[1] }}</p>
+          <div class="flex items-center justify-between mt-1">
+            <span class="text-[9px] font-black px-1.5 py-0.5 rounded-full {{ 'bg-blue-100 text-blue-700' if d[2] == 'Jantan' else 'bg-pink-100 text-pink-700' }}">
+              {{ '♂' if d[2] == 'Jantan' else '♀' }} {{ d[2] }}
+            </span>
+            <span class="text-xs font-black text-[#0f4c3a]">{{ d[3] }} kg</span>
+          </div>
+          <p class="text-[8px] text-gray-400 font-bold mt-1 truncate">{{ d[5] or 'Domba Lokal' }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="py-20 text-center">
+      <div class="text-6xl mb-4">🐑</div>
+      <p class="font-black text-gray-400 uppercase">Belum ada domba tersedia</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Modal Detail Domba -->
+  <div id="modalDetail" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden">
+      <div id="mdHeader" class="px-6 py-5">
+        <div class="text-center text-6xl mb-3">🐑</div>
+        <h3 id="mdNama" class="text-xl font-black text-white text-center"></h3>
+        <p id="mdTag" class="text-center text-white/70 text-xs font-bold mt-1"></p>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p id="mdBerat" class="text-xl font-black text-[#0f4c3a]"></p>
+            <p class="text-[9px] text-gray-400 font-bold">Berat (kg)</p>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p id="mdJK" class="text-xl font-black"></p>
+            <p class="text-[9px] text-gray-400 font-bold">Jenis Kelamin</p>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p id="mdJenis" class="text-sm font-black text-gray-700"></p>
+            <p class="text-[9px] text-gray-400 font-bold">Jenis Domba</p>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p id="mdLokasi" class="text-sm font-black text-gray-700"></p>
+            <p class="text-[9px] text-gray-400 font-bold">Kandang</p>
+          </div>
+        </div>
+        <a id="btnWA" href="#" target="_blank"
+           class="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-green-500 hover:bg-green-600 text-white font-black text-sm uppercase tracking-widest transition">
+          <i class="fab fa-whatsapp text-lg"></i> Tanya / Pesan via WA
+        </a>
+        <button onclick="document.getElementById('modalDetail').classList.add('hidden');document.getElementById('modalDetail').classList.remove('flex')"
+                class="w-full py-2.5 rounded-xl border-2 border-gray-200 text-gray-500 font-black text-xs uppercase">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="bg-[#0f4c3a] text-white/60 text-center py-6 text-xs font-bold mt-8">
+    <p>🐑 DOMBASTIS FARM · Jl. Nglerep-Trayang, Kec Ngronggot, Nganjuk</p>
+    <p class="mt-1">Powered by Dombastis Smart Farming System</p>
+  </div>
+
+<script>
+function filterDomba() {
+    const q = document.getElementById('searchDomba').value.toLowerCase();
+    let vis = 0;
+    document.querySelectorAll('.domba-card').forEach(c => {
+        const match = c.dataset.nama.includes(q) || c.dataset.jenis.includes(q) || c.dataset.lokasi.includes(q);
+        c.style.display = match ? '' : 'none';
+        if (match) vis++;
+    });
+    document.getElementById('jumlahTampil').textContent = vis + ' domba tersedia';
+}
+
+let activeJK = '';
+function filterJK(jk) {
+    activeJK = jk;
+    document.querySelectorAll('.filter-btn').forEach(b => {
+        b.classList.remove('bg-[#0f4c3a]','text-white','border-[#0f4c3a]');
+        b.classList.add('border-gray-200','text-gray-500');
+    });
+    const map = {'':'btn-semua','Jantan':'btn-jantan','Betina':'btn-betina'};
+    const btn = document.getElementById(map[jk]);
+    if (btn) { btn.classList.add('bg-[#0f4c3a]','text-white','border-[#0f4c3a]'); btn.classList.remove('border-gray-200','text-gray-500'); }
+    let vis = 0;
+    document.querySelectorAll('.domba-card').forEach(c => {
+        const match = jk === '' || c.dataset.jk === jk;
+        c.style.display = match ? '' : 'none';
+        if (match) vis++;
+    });
+    document.getElementById('jumlahTampil').textContent = vis + ' domba tersedia';
+}
+
+function bukaDetail(nama, jk, berat, tag, jenis, lokasi) {
+    document.getElementById('mdNama').textContent = nama;
+    document.getElementById('mdTag').textContent = 'Ear Tag: #' + (tag || '-');
+    document.getElementById('mdBerat').textContent = berat + ' kg';
+    document.getElementById('mdJK').textContent = (jk === 'Jantan' ? '♂ ' : '♀ ') + jk;
+    document.getElementById('mdJK').className = 'text-xl font-black ' + (jk === 'Jantan' ? 'text-blue-600' : 'text-pink-600');
+    document.getElementById('mdJenis').textContent = jenis || 'Lokal';
+    document.getElementById('mdLokasi').textContent = 'Kandang ' + (lokasi || '-');
+    document.getElementById('mdHeader').className = 'px-6 py-5 ' + (jk === 'Jantan' ? 'bg-gradient-to-br from-blue-500 to-blue-700' : 'bg-gradient-to-br from-pink-500 to-pink-700');
+    const pesan = encodeURIComponent('Halo Dombastis Farm, saya tertarik dengan domba:\nNama: '+nama+'\nBerat: '+berat+' kg\nJenis: '+jenis+'\n\nBoleh minta info harga?');
+    document.getElementById('btnWA').href = 'https://wa.me/6287xxxxxxxx?text=' + pesan;
+    const m = document.getElementById('modalDetail');
+    m.classList.remove('hidden'); m.classList.add('flex');
+}
+document.getElementById('modalDetail').addEventListener('click', function(e) {
+    if (e.target === this) { this.classList.add('hidden'); this.classList.remove('flex'); }
+});
+</script>
+</body>
+</html>
